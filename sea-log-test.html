@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gulf Coast Mariner Academy — USCG Sea Service Logbook</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#061124',
+              900: '#0A1931',
+              800: '#13274A',
+              700: '#1D3766',
+              600: '#274985',
+            },
+            gold: {
+              300: '#F3D27A',
+              400: '#E5B94C',
+              500: '#D4AF37',
+              600: '#B59224',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F1F5F9;
+      color: #0F172A;
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #E5B94C 0%, #D4AF37 50%, #B59224 100%);
+    }
+    .navy-gradient {
+      background: linear-gradient(135deg, #0A1931 0%, #13274A 100%);
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        font-size: 11pt;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Storage Mode Banner (only shown if sandbox blocks localStorage) -->
+  <div id="storageBanner" class="hidden bg-amber-500 text-navy-950 text-xs font-semibold px-4 py-1.5 text-center no-print">
+    Session Storage Mode Active: Sandbox environment detected. Use "Backup JSON" to export records across sessions.
+  </div>
+
+  <!-- Login / Account Selector Screen -->
+  <div id="loginScreen" class="min-h-screen navy-gradient flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-2xl border border-gold-500/30 overflow-hidden">
+      <div class="navy-gradient p-6 text-center border-b border-gold-500/30">
+        <div class="w-14 h-14 mx-auto rounded-full gold-gradient flex items-center justify-center shadow-lg mb-3">
+          <svg class="w-8 h-8 text-navy-950" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18l-3 3m3-3l3 3M5 12H3a9 9 0 0018 0h-2m-7 9c-3.866 0-7-3.134-7-7"/>
+          </svg>
+        </div>
+        <h1 class="text-xl font-extrabold text-white tracking-tight">Gulf Coast Mariner Academy</h1>
+        <p class="text-gold-400 text-xs font-semibold uppercase tracking-widest mt-1">USCG Sea Service Logbook</p>
+      </div>
+
+      <form id="loginForm" class="p-6 space-y-4">
+        <div>
+          <label for="loginAccountSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Select Account</label>
+          <select id="loginAccountSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <div>
+          <label for="loginPinInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">4-Digit Access PIN</label>
+          <input id="loginPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Enter PIN" required
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-base font-bold tracking-widest text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none">
+        </div>
+
+        <p id="loginError" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+
+        <button type="submit" class="w-full gold-gradient text-navy-950 font-extrabold text-sm py-3 rounded-xl shadow-md hover:opacity-95 transition">
+          Sign In to Logbook
+        </button>
+
+        <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+          <p class="font-semibold text-slate-700">Field Testing Access Credentials:</p>
+          <p>• <span class="font-semibold">Master Admin:</span> PIN <code class="bg-slate-100 px-1.5 py-0.5 rounded text-navy-900 font-bold">1984</code></p>
+          <p>• <span class="font-semibold">Tester Slots 1–5:</span> Default PINs <code class="bg-slate-100 px-1.5 py-0.5 rounded text-navy-900 font-bold">1001</code> – <code class="bg-slate-100 px-1.5 py-0.5 rounded text-navy-900 font-bold">1005</code></p>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div id="appShell" class="hidden flex-1 flex flex-col">
+    <!-- Top Header -->
+    <header class="navy-gradient text-white border-b border-gold-500/30 shadow-lg no-print">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl gold-gradient flex items-center justify-center shrink-0 shadow">
+            <svg class="w-6 h-6 text-navy-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18l-3 3m3-3l3 3M5 12H3a9 9 0 0018 0h-2m-7 9c-3.866 0-7-3.134-7-7"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Gulf Coast Mariner Academy</h1>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-300 border border-gold-400/30">46 CFR Compliant</span>
+            </div>
+            <p class="text-xs text-slate-300">Digital Sea Service Logbook &bull; Global Offline-Ready Edition</p>
+          </div>
+        </div>
+
+        <!-- Active Account & Tester Controls -->
+        <div class="flex flex-wrap items-center gap-2 bg-navy-950/70 border border-white/15 rounded-2xl px-3.5 py-2">
+          <div class="text-left mr-1">
+            <span class="block text-[10px] uppercase tracking-wider text-gold-400 font-bold" id="activeRoleLabel">Account</span>
+            <span class="text-sm font-bold text-white" id="activeUserName">Captain</span>
+          </div>
+
+          <button id="planToggleBtn" type="button"
+            class="text-xs font-extrabold px-3 py-1.5 rounded-lg border transition">
+            Basic Plan
+          </button>
+
+          <button id="manageTestersBtn" type="button"
+            class="hidden text-xs font-bold px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-gold-300 border border-gold-400/30 transition">
+            Manage Testers (5 Slots)
+          </button>
+
+          <button id="logoutBtn" type="button"
+            class="text-xs font-bold px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-200 border border-red-400/30 transition">
+            Switch User
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+      <!-- USCG Sea Service Dashboard KPIs -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 print-card">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Qualifying Days</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-gold-500"></span>
+          </div>
+          <p id="statTotalDays" class="text-3xl font-extrabold text-navy-900 mt-2">0</p>
+          <p class="text-[11px] text-slate-500 mt-1">Max 1 day per calendar date (46 CFR 10.232)</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 print-card">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Seaward Days</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700">46 CFR Part 7</span>
+          </div>
+          <p id="statSeawardDays" class="text-3xl font-extrabold text-blue-800 mt-2">0</p>
+          <p class="text-[11px] text-slate-500 mt-1">Seaward of Boundary Lines</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 print-card">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Shoreward Days</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">Inland / Great Lakes</span>
+          </div>
+          <p id="statShorewardDays" class="text-3xl font-extrabold text-emerald-800 mt-2">0</p>
+          <p class="text-[11px] text-slate-500 mt-1">Shoreward of Boundary Lines</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 print-card">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Underway Hours</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800">4hr / 8hr Rule</span>
+          </div>
+          <p id="statTotalHours" class="text-3xl font-extrabold text-navy-900 mt-2">0.0</p>
+          <p id="statRawEntries" class="text-[11px] text-slate-500 mt-1">0 logged voyages</p>
+        </div>
+      </section>
+
+      <!-- Action & Data Management Bar -->
+      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="openVesselModalBtn" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold shadow-sm transition">
+            <span>+ Saved Vessels (<span id="savedVesselCountBadge">0</span>)</span>
+          </button>
+
+          <button id="openGrtModalBtn" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gold-500/15 hover:bg-gold-500/25 text-navy-900 border border-gold-500/40 text-xs font-bold transition">
+            <span>GRT Tonnage Estimator</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="exportCsvBtn" type="button"
+            class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+            Export CSV
+          </button>
+          <button id="backupJsonBtn" type="button"
+            class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+            Backup JSON
+          </button>
+          <label class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition cursor-pointer">
+            Restore JSON
+            <input id="restoreJsonInput" type="file" accept=".json,application/json" class="hidden">
+          </label>
+          <button id="printLogBtn" type="button"
+            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
+            Print Logbook
+          </button>
+        </div>
+      </section>
+
+      <!-- Main 2-Column Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column: Log Sea Service Entry Form -->
+        <div class="lg:col-span-5 space-y-6 no-print">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="navy-gradient px-5 py-3.5 border-b border-gold-500/30 flex items-center justify-between">
+              <h2 class="text-sm font-extrabold text-white tracking-wide uppercase">Log Sea Service Entry</h2>
+              <span class="text-[11px] font-semibold text-gold-300">Auto-Calculates CFR Credit</span>
+            </div>
+
+            <form id="tripForm" class="p-5 space-y-4">
+              <!-- Quick-Select Saved Vessel Bar -->
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <label for="quickVesselSelect" class="text-[11px] font-extrabold uppercase tracking-wider text-navy-900">
+                    Quick-Fill Saved Vessel
+                  </label>
+                  <button type="button" id="saveCurrentVesselQuickBtn"
+                    class="text-[11px] font-bold text-navy-700 hover:text-navy-950 underline">
+                    + Save Form Vessel to Fleet
+                  </button>
+                </div>
+                <select id="quickVesselSelect"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-navy-900 focus:border-navy-700 focus:outline-none">
+                  <option value="">-- Select a saved vessel to auto-fill --</option>
+                </select>
+                <div id="savedVesselPills" class="flex flex-wrap gap-1.5 pt-1">
+                  <!-- Clickable vessel chips rendered here -->
+                </div>
+              </div>
+
+              <!-- Vessel Details -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="vesselName" class="block text-xs font-bold text-slate-700 mb-1">Vessel Name *</label>
+                  <input id="vesselName" type="text" required placeholder="e.g. M/V Gulf Guardian"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:border-navy-700 focus:outline-none">
+                </div>
+                <div>
+                  <label for="officialNumber" class="block text-xs font-bold text-slate-700 mb-1">Official / State No. *</label>
+                  <input id="officialNumber" type="text" required placeholder="e.g. 1234567 or TX1234AB"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:border-navy-700 focus:outline-none">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="vesselGrt" class="block text-xs font-bold text-slate-700 mb-1">Gross Tons (GRT) *</label>
+                  <input id="vesselGrt" type="number" step="0.1" min="0.1" required placeholder="e.g. 42"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-navy-900 focus:border-navy-700 focus:outline-none">
+                </div>
+                <div>
+                  <label for="propulsionType" class="block text-xs font-bold text-slate-700 mb-1">Propulsion</label>
+                  <select id="propulsionType"
+                    class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:border-navy-700 focus:outline-none">
+                    <option value="Motor">Motor</option>
+                    <option value="Auxiliary Sail">Auxiliary Sail</option>
+                    <option value="Sail">Sail</option>
+                    <option value="Steam">Steam</option>
+                    <option value="Gas Turbine">Gas Turbine</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="vesselHp" class="block text-xs font-bold text-slate-700 mb-1">Horsepower (HP)</label>
+                  <input id="vesselHp" type="number" min="0" placeholder="e.g. 600"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:border-navy-700 focus:outline-none">
+                </div>
+              </div>
+
+              <!-- Voyage & CFR Threshold Details -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="tripDate" class="block text-xs font-bold text-slate-700 mb-1">Underway Date *</label>
+                  <input id="tripDate" type="date" required
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:border-navy-700 focus:outline-none">
+                </div>
+                <div>
+                  <label for="hoursUnderway" class="block text-xs font-bold text-slate-700 mb-1">Hours Underway *</label>
+                  <input id="hoursUnderway" type="number" step="0.25" min="0.25" max="24" required placeholder="e.g. 6.5"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-navy-900 focus:border-navy-700 focus:outline-none">
+                </div>
+              </div>
+
+              <!-- Live CFR Rule Preview Box -->
+              <div id="cfrLiveFeedback" class="rounded-xl bg-slate-100 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-700">
+                Enter <span class="font-bold">GRT</span> and <span class="font-bold">Hours Underway</span> to preview USCG qualifying day credit.
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="watersType" class="block text-xs font-bold text-slate-700 mb-1">Waters (46 CFR Part 7) *</label>
+                  <select id="watersType"
+                    class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-navy-900 focus:border-navy-700 focus:outline-none">
+                    <option value="Shoreward">Shoreward (Inland / Bays / Rivers)</option>
+                    <option value="Seaward">Seaward (Near Coastal / Oceans)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="marinerCapacity" class="block text-xs font-bold text-slate-700 mb-1">Served As (Capacity) *</label>
+                  <select id="marinerCapacity"
+                    class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:border-navy-700 focus:outline-none">
+                    <option value="Master">Master</option>
+                    <option value="Mate">Mate</option>
+                    <option value="Operator (OUPV)">Operator (OUPV)</option>
+                    <option value="Deckhand / AB / OS">Deckhand / AB / OS</option>
+                    <option value="Engineer">Engineer</option>
+                    <option value="Cadet / Observer">Cadet / Observer</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="bodyOfWater" class="block text-xs font-bold text-slate-700 mb-1">Body of Water / Route</label>
+                <input id="bodyOfWater" type="text" placeholder="e.g. Corpus Christi Bay / Aransas Pass Channel"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:border-navy-700 focus:outline-none">
+              </div>
+
+              <div>
+                <label for="tripNotes" class="block text-xs font-bold text-slate-700 mb-1">Voyage Notes / Duties</label>
+                <textarea id="tripNotes" rows="2" placeholder="Optional watchkeeping, towing, training, or weather notes..."
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none"></textarea>
+              </div>
+
+              <button type="submit"
+                class="w-full gold-gradient text-navy-950 font-extrabold text-sm py-3 rounded-xl shadow-md hover:opacity-95 transition">
+                Record Sea Service Entry
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Column: Logbook Table & Captain Pro Tools -->
+        <div class="lg:col-span-7 space-y-6">
+
+          <!-- Captain Pro Module (CG-719S Summary & License Upgrade Tracker) -->
+          <div class="bg-white rounded-2xl shadow-sm border border-gold-500/40 overflow-hidden print-card">
+            <div class="navy-gradient px-5 py-3.5 border-b border-gold-500/30 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider gold-gradient text-navy-950">Captain Pro</span>
+                <h2 class="text-sm font-extrabold text-white">CG-719S Official Summary &amp; Upgrade Tracker</h2>
+              </div>
+              <span id="proStatusHint" class="text-[11px] font-semibold text-gold-300">Active</span>
+            </div>
+
+            <!-- Locked Overlay for Basic Tier -->
+            <div id="proLockedState" class="hidden p-6 text-center bg-slate-50 space-y-3 no-print">
+              <p class="text-sm font-bold text-navy-900">CG-719S Vessel Aggregation &amp; License Upgrade Progress</p>
+              <p class="text-xs text-slate-600 max-w-md mx-auto">
+                Switch your account tier to <span class="font-bold text-navy-900">Captain Pro</span> in the top header to unlock automated CG-719S vessel breakdowns and USCG license upgrade tracking.
+              </p>
+              <button id="unlockProInlineBtn" type="button"
+                class="gold-gradient text-navy-950 text-xs font-extrabold px-4 py-2 rounded-xl shadow-sm">
+                Enable Captain Pro Preview
+              </button>
+            </div>
+
+            <!-- Unlocked Captain Pro Content -->
+            <div id="proUnlockedContent" class="p-5 space-y-5">
+              <!-- License Upgrade Goal Selector -->
+              <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <label for="targetLicenseSelect" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Target USCG Credential Goal</label>
+                    <select id="targetLicenseSelect"
+                      class="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-navy-900 focus:border-navy-700 focus:outline-none">
+                      <option value="oupv_inland">OUPV Inland / Great Lakes (360 Days Total)</option>
+                      <option value="oupv_nc">OUPV Near Coastal (360 Days Total, 90 Seaward)</option>
+                      <option value="master_100_inland">Master 25/50/100 GRT Inland (360 Days Total)</option>
+                      <option value="master_100_nc">Master 25/50/100 GRT Near Coastal (720 Days Total, 360 Seaward)</option>
+                      <option value="master_200_nc">Master 200 GRT Near Coastal (1,080 Days Total, 540 Seaward)</option>
+                      <option value="renewal">MMC Renewal (360 Days in Past 5 Years)</option>
+                    </select>
+                  </div>
+                  <div class="text-left sm:text-right">
+                    <span id="upgradeOverallPct" class="text-2xl font-extrabold text-navy-900">0%</span>
+                    <span class="block text-[11px] font-semibold text-slate-500" id="upgradeSummaryText">0 / 360 Qualifying Days</span>
+                  </div>
+                </div>
+
+                <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                  <div id="upgradeProgressBar" class="h-full gold-gradient transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <div id="upgradeSeawardRequirement" class="text-xs text-slate-600 font-medium"></div>
+              </div>
+
+              <!-- CG-719S Per-Vessel Breakdown -->
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-navy-900">CG-719S Sea Service by Vessel</h3>
+                  <span class="text-[11px] text-slate-500">Deduplicated by calendar date</span>
+                </div>
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                  <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead class="bg-slate-100 text-slate-700 font-bold uppercase text-[10px]">
+                      <tr>
+                        <th class="px-3 py-2 text-left">Vessel &amp; Official No.</th>
+                        <th class="px-3 py-2 text-right">GRT</th>
+                        <th class="px-3 py-2 text-right">Total Days</th>
+                        <th class="px-3 py-2 text-right">Seaward</th>
+                        <th class="px-3 py-2 text-right">Shoreward</th>
+                        <th class="px-3 py-2 text-left">Date Span</th>
+                      </tr>
+                    </thead>
+                    <tbody id="cg719sTableBody" class="divide-y divide-slate-200 bg-white">
+                      <tr>
+                        <td colspan="6" class="px-3 py-4 text-center text-slate-400">No qualifying sea service logged yet.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Logged Voyages History -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-card">
+            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-extrabold text-navy-900">Recorded Sea Service Log</h2>
+                <p class="text-[11px] text-slate-500">46 CFR 10.232: &lt;100 GRT requires 4.0 hrs/day; &ge;100 GRT requires 8.0 hrs/day</p>
+              </div>
+              <input id="logSearchInput" type="search" placeholder="Filter vessel, waters, date..."
+                class="no-print rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium focus:border-navy-700 focus:outline-none">
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="min-w-full divide-y divide-slate-200 text-xs">
+                <thead class="bg-navy-900 text-white uppercase text-[10px] tracking-wider">
+                  <tr>
+                    <th class="px-3.5 py-2.5 text-left">Date</th>
+                    <th class="px-3.5 py-2.5 text-left">Vessel (GRT)</th>
+                    <th class="px-3.5 py-2.5 text-left">Waters / Capacity</th>
+                    <th class="px-3.5 py-2.5 text-right">Hours</th>
+                    <th class="px-3.5 py-2.5 text-center">CFR Credit</th>
+                    <th class="px-3.5 py-2.5 text-right no-print">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="logTableBody" class="divide-y divide-slate-200 bg-white">
+                  <tr>
+                    <td colspan="6" class="px-4 py-8 text-center text-slate-400">No voyages logged yet. Use the form to record your first trip.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 no-print">
+      <p class="font-semibold text-navy-900">Gulf Coast Mariner Academy &bull; Aransas Pass, Texas</p>
+      <p class="mt-0.5">Field-Testing Build &bull; Verify all sea service transcripts against official USCG National Maritime Center (NMC) guidelines.</p>
+    </footer>
+  </div>
+
+  <!-- MODAL 1: Saved Vessels Directory -->
+  <div id="vesselModal" class="hidden fixed inset-0 z-50 bg-navy-950/75 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="navy-gradient px-5 py-4 flex items-center justify-between border-b border-gold-500/30">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Saved Vessels Directory</h3>
+          <p class="text-xs text-gold-300">Save multiple vessels for one-click auto-fill when logging trips</p>
+        </div>
+        <button id="closeVesselModalBtn" type="button" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <form id="savedVesselForm" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <input type="hidden" id="editVesselId" value="">
+          <div class="flex items-center justify-between">
+            <h4 id="vesselFormTitle" class="text-xs font-extrabold uppercase tracking-wider text-navy-900">Add New Vessel to Fleet</h4>
+            <button type="button" id="cancelVesselEditBtn" class="hidden text-xs font-bold text-slate-500 hover:text-slate-800">Cancel Edit</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="svName" class="block text-xs font-bold text-slate-700 mb-1">Vessel Name *</label>
+              <input id="svName" type="text" required placeholder="e.g. Sea Tow Responder 24"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium">
+            </div>
+            <div>
+              <label for="svOfficial" class="block text-xs font-bold text-slate-700 mb-1">Official / State No. *</label>
+              <input id="svOfficial" type="text" required placeholder="e.g. TX9876ZY"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="svGrt" class="block text-xs font-bold text-slate-700 mb-1">Gross Tons (GRT) *</label>
+              <input id="svGrt" type="number" step="0.1" min="0.1" required placeholder="e.g. 14"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-navy-900">
+            </div>
+            <div>
+              <label for="svPropulsion" class="block text-xs font-bold text-slate-700 mb-1">Propulsion</label>
+              <select id="svPropulsion" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium">
+                <option value="Motor">Motor</option>
+                <option value="Auxiliary Sail">Auxiliary Sail</option>
+                <option value="Sail">Sail</option>
+                <option value="Steam">Steam</option>
+                <option value="Gas Turbine">Gas Turbine</option>
+              </select>
+            </div>
+            <div>
+              <label for="svHp" class="block text-xs font-bold text-slate-700 mb-1">Horsepower (HP)</label>
+              <input id="svHp" type="number" min="0" placeholder="e.g. 450"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="svDefaultWaters" class="block text-xs font-bold text-slate-700 mb-1">Default Waters</label>
+              <select id="svDefaultWaters" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium">
+                <option value="Shoreward">Shoreward (Inland / Bays / Rivers)</option>
+                <option value="Seaward">Seaward (Near Coastal / Oceans)</option>
+              </select>
+            </div>
+            <div>
+              <label for="svDefaultCapacity" class="block text-xs font-bold text-slate-700 mb-1">Default Capacity</label>
+              <select id="svDefaultCapacity" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium">
+                <option value="Master">Master</option>
+                <option value="Mate">Mate</option>
+                <option value="Operator (OUPV)">Operator (OUPV)</option>
+                <option value="Deckhand / AB / OS">Deckhand / AB / OS</option>
+                <option value="Engineer">Engineer</option>
+                <option value="Cadet / Observer">Cadet / Observer</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="gold-gradient text-navy-950 font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-sm">
+            Save Vessel to Account
+          </button>
+        </form>
+
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Your Saved Vessels</h4>
+          <div id="savedVesselsList" class="space-y-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Live GRT Tonnage Estimator -->
+  <div id="grtModal" class="hidden fixed inset-0 z-50 bg-navy-950/75 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="navy-gradient px-5 py-4 flex items-center justify-between border-b border-gold-500/30">
+        <div>
+          <h3 class="text-base font-extrabold text-white">USCG Simplified GRT Estimator</h3>
+          <p class="text-xs text-gold-300">46 CFR Part 69 Simplified Tonnage Formula (L &times; B &times; D &times; C / 100)</p>
+        </div>
+        <button id="closeGrtModalBtn" type="button" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label for="grtLength" class="block text-xs font-bold text-slate-700 mb-1">Length (ft) *</label>
+            <input id="grtLength" type="number" step="0.1" min="1" value="36"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-navy-900 focus:border-navy-700 focus:outline-none">
+          </div>
+          <div>
+            <label for="grtBreadth" class="block text-xs font-bold text-slate-700 mb-1">Breadth (ft) *</label>
+            <input id="grtBreadth" type="number" step="0.1" min="1" value="12"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-navy-900 focus:border-navy-700 focus:outline-none">
+          </div>
+          <div>
+            <label for="grtDepth" class="block text-xs font-bold text-slate-700 mb-1">Depth (ft) *</label>
+            <input id="grtDepth" type="number" step="0.1" min="0.5" value="5.5"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-navy-900 focus:border-navy-700 focus:outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label for="grtHullFactor" class="block text-xs font-bold text-slate-700 mb-1">Hull Shape Coefficient (46 CFR 69.209)</label>
+          <select id="grtHullFactor" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-navy-900">
+            <option value="0.50">0.50 — Ship-shape / Standard Power &amp; Workboat Hull</option>
+            <option value="0.67">0.67 — Barge / Box-shaped Hull</option>
+            <option value="0.33">0.33 — Fine / Sailing / Multi-hull (Catamaran)</option>
+          </select>
+        </div>
+
+        <div class="rounded-2xl navy-gradient text-white p-4 border border-gold-500/40 space-y-2">
+          <div class="flex items-baseline justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-300">Estimated Gross Tonnage</span>
+            <span id="grtResultValue" class="text-3xl font-extrabold text-white">11.9 GRT</span>
+          </div>
+          <p id="grtRuleInsight" class="text-xs text-slate-200 leading-relaxed"></p>
+          <p id="grtMasterTonnageNote" class="text-[11px] text-gold-300 font-semibold"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+          <button id="applyGrtToFormBtn" type="button"
+            class="gold-gradient text-navy-950 font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-sm">
+            Apply GRT to Trip Form
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Master Admin Tester Management (5 Slots) -->
+  <div id="testersModal" class="hidden fixed inset-0 z-50 bg-navy-950/75 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="navy-gradient px-5 py-4 flex items-center justify-between border-b border-gold-500/30">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Master Admin — Manage 5 Tester Slots</h3>
+          <p class="text-xs text-gold-300">Customize names, PINs, and Captain Pro tier access for field testers</p>
+        </div>
+        <button id="closeTestersModalBtn" type="button" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div id="testerSlotsContainer" class="space-y-3">
+          <!-- 5 Tester slot rows rendered here -->
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <button id="saveTestersBtn" type="button"
+            class="gold-gradient text-navy-950 font-extrabold text-xs px-5 py-2.5 rounded-xl shadow-sm">
+            Save Tester Configuration
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. RESILIENT STORAGE WITH SESSION FALLBACK
+      // ==========================================
+      const STORAGE_KEY = 'gcma_sea_service_logbook_v2';
+      let memoryStore = {};
+      let activeStorageMode = 'local';
+
+      function initStorage() {
+        try {
+          const testKey = '__gcma_test__';
+          window.localStorage.setItem(testKey, '1');
+          window.localStorage.removeItem(testKey);
+          activeStorageMode = 'local';
+        } catch (e1) {
+          try {
+            const testKey = '__gcma_test__';
+            window.sessionStorage.setItem(testKey, '1');
+            window.sessionStorage.removeItem(testKey);
+            activeStorageMode = 'session';
+          } catch (e2) {
+            activeStorageMode = 'memory';
+          }
+        }
+        if (activeStorageMode !== 'local') {
+          const banner = document.getElementById('storageBanner');
+          if (banner) banner.classList.remove('hidden');
+        }
+      }
+
+      function readStorage() {
+        try {
+          let raw = null;
+          if (activeStorageMode === 'local') raw = window.localStorage.getItem(STORAGE_KEY);
+          else if (activeStorageMode === 'session') raw = window.sessionStorage.getItem(STORAGE_KEY);
+          else raw = memoryStore[STORAGE_KEY] || null;
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return memoryStore[STORAGE_KEY] ? JSON.parse(memoryStore[STORAGE_KEY]) : null;
+        }
+      }
+
+      function writeStorage(data) {
+        const serialized = JSON.stringify(data);
+        memoryStore[STORAGE_KEY] = serialized;
+        try {
+          if (activeStorageMode === 'local') window.localStorage.setItem(STORAGE_KEY, serialized);
+          else if (activeStorageMode === 'session') window.sessionStorage.setItem(STORAGE_KEY, serialized);
+        } catch (e) {
+          // Silent fallback to memoryStore
+        }
+      }
+
+      // ==========================================
+      // 2. DEFAULT ACCOUNTS & STATE INITIALIZATION
+      // ==========================================
+      function getDefaultState() {
+        return {
+          accounts: [
+            { id: 'admin', name: 'Master Admin (Capt. James)', role: 'admin', pin: '1984', plan: 'pro', targetLicense: 'master_100_nc' },
+            { id: 'tester1', name: 'Tester 1', role: 'tester', pin: '1001', plan: 'pro', targetLicense: 'oupv_nc' },
+            { id: 'tester2', name: 'Tester 2', role: 'tester', pin: '1002', plan: 'pro', targetLicense: 'master_100_nc' },
+            { id: 'tester3', name: 'Tester 3', role: 'tester', pin: '1003', plan: 'basic', targetLicense: 'oupv_inland' },
+            { id: 'tester4', name: 'Tester 4', role: 'tester', pin: '1004', plan: 'pro', targetLicense: 'master_100_inland' },
+            { id: 'tester5', name: 'Tester 5', role: 'tester', pin: '1005', plan: 'basic', targetLicense: 'renewal' }
+          ],
+          currentAccountId: null,
+          logsByAccount: {},
+          vesselsByAccount: {}
+        };
+      }
+
+      initStorage();
+      let appState = readStorage() || getDefaultState();
+      if (!appState.accounts || appState.accounts.length === 0) {
+        appState = getDefaultState();
+      }
+      if (!appState.logsByAccount) appState.logsByAccount = {};
+      if (!appState.vesselsByAccount) appState.vesselsByAccount = {};
+      writeStorage(appState);
+
+      function getCurrentAccount() {
+        return appState.accounts.find(a => a.id === appState.currentAccountId) || null;
+      }
+
+      function getAccountLogs(accountId) {
+        if (!appState.logsByAccount[accountId]) appState.logsByAccount[accountId] = [];
+        return appState.logsByAccount[accountId];
+      }
+
+      function getAccountVessels(accountId) {
+        if (!appState.vesselsByAccount[accountId]) appState.vesselsByAccount[accountId] = [];
+        return appState.vesselsByAccount[accountId];
+      }
+
+      // ==========================================
+      // 3. 46 CFR SEA SERVICE CALCULATION ENGINE
+      // ==========================================
+      function evaluateEntryCredit(entry) {
+        const grt = parseFloat(entry.grt) || 0;
+        const hrs = parseFloat(entry.hours) || 0;
+        const requiredHours = grt >= 100 ? 8.0 : 4.0;
+        const qualifies = hrs >= requiredHours;
+        return {
+          qualifies,
+          requiredHours,
+          ruleLabel: grt >= 100 ? '≥100 GRT (8.0 hr min)' : '<100 GRT (4.0 hr min)'
+        };
+      }
+
+      function calculateUsgcSummary(entries) {
+        // Group qualifying entries by calendar date (max 1 qualifying day per calendar date per 46 CFR 10.232)
+        const dateMap = {};
+        let totalHours = 0;
+
+        entries.forEach(entry => {
+          const hrs = parseFloat(entry.hours) || 0;
+          totalHours += hrs;
+          const check = evaluateEntryCredit(entry);
+          if (!check.qualifies || !entry.date) return;
+
+          if (!dateMap[entry.date]) {
+            dateMap[entry.date] = {
+              date: entry.date,
+              seaward: entry.waters === 'Seaward',
+              shoreward: entry.waters !== 'Seaward',
+              entries: [entry]
+            };
+          } else {
+            // If multiple qualifying trips occur on the same calendar date, still counts as 1 day total;
+            // if any qualifying leg that day was Seaward, credit the calendar date as Seaward.
+            if (entry.waters === 'Seaward') {
+              dateMap[entry.date].seaward = true;
+              dateMap[entry.date].shoreward = false;
+            }
+            dateMap[entry.date].entries.push(entry);
+          }
+        });
+
+        const uniqueDates = Object.values(dateMap);
+        const totalQualifyingDays = uniqueDates.length;
+        const seawardDays = uniqueDates.filter(d => d.seaward).length;
+        const shorewardDays = uniqueDates.filter(d => !d.seaward).length;
+
+        // Per-vessel deduplicated aggregation for CG-719S
+        const vesselGroups = {};
+        entries.forEach(entry => {
+          const vKey = `${(entry.vesselName || '').trim().toLowerCase()}|${(entry.officialNumber || '').trim().toLowerCase()}`;
+          if (!vesselGroups[vKey]) {
+            vesselGroups[vKey] = {
+              vesselName: entry.vesselName,
+              officialNumber: entry.officialNumber,
+              grt: parseFloat(entry.grt) || 0,
+              propulsion: entry.propulsion || 'Motor',
+              hp: entry.hp || '',
+              dates: {},
+              minDate: entry.date,
+              maxDate: entry.date
+            };
+          }
+          const grp = vesselGroups[vKey];
+          if (entry.date < grp.minDate) grp.minDate = entry.date;
+          if (entry.date > grp.maxDate) grp.maxDate = entry.date;
+
+          const check = evaluateEntryCredit(entry);
+          if (check.qualifies && entry.date) {
+            if (!grp.dates[entry.date]) {
+              grp.dates[entry.date] = entry.waters === 'Seaward' ? 'Seaward' : 'Shoreward';
+            } else if (entry.waters === 'Seaward') {
+              grp.dates[entry.date] = 'Seaward';
+            }
+          }
+        });
+
+        const vesselSummaries = Object.values(vesselGroups).map(v => {
+          const dVals = Object.values(v.dates);
+          const vSeaward = dVals.filter(w => w === 'Seaward').length;
+          const vShoreward = dVals.filter(w => w === 'Shoreward').length;
+          return {
+            ...v,
+            totalDays: dVals.length,
+            seawardDays: vSeaward,
+            shorewardDays: vShoreward
+          };
+        });
+
+        return {
+          totalQualifyingDays,
+          seawardDays,
+          shorewardDays,
+          totalHours,
+          rawCount: entries.length,
+          vesselSummaries
+        };
+      }
+
+      // ==========================================
+      // 4. DOM REFERENCES & AUTH FLOW
+      // ==========================================
+      const loginScreen = document.getElementById('loginScreen');
+      const appShell = document.getElementById('appShell');
+      const loginAccountSelect = document.getElementById('loginAccountSelect');
+      const loginPinInput = document.getElementById('loginPinInput');
+      const loginError = document.getElementById('loginError');
+
+      function populateLoginDropdown() {
+        loginAccountSelect.innerHTML = '';
+        appState.accounts.forEach(acc => {
+          const opt = document.createElement('option');
+          opt.value = acc.id;
+          opt.textContent = `${acc.name} (${acc.plan === 'pro' ? 'Captain Pro' : 'Basic'})`;
+          loginAccountSelect.appendChild(opt);
+        });
+      }
+
+      document.getElementById('loginForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const selectedId = loginAccountSelect.value;
+        const enteredPin = (loginPinInput.value || '').trim();
+        const account = appState.accounts.find(a => a.id === selectedId);
+
+        if (!account || account.pin !== enteredPin) {
+          loginError.textContent = 'Invalid PIN for selected account. Please try again.';
+          loginError.classList.remove('hidden');
+          return;
+        }
+
+        loginError.classList.add('hidden');
+        loginPinInput.value = '';
+        appState.currentAccountId = account.id;
+        writeStorage(appState);
+        enterApp();
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', function () {
+        appState.currentAccountId = null;
+        writeStorage(appState);
+        appShell.classList.add('hidden');
+        loginScreen.classList.remove('hidden');
+        populateLoginDropdown();
+      });
+
+      function enterApp() {
+        const account = getCurrentAccount();
+        if (!account) {
+          loginScreen.classList.remove('hidden');
+          appShell.classList.add('hidden');
+          populateLoginDropdown();
+          return;
+        }
+
+        loginScreen.classList.add('hidden');
+        appShell.classList.remove('hidden');
+
+        // Set default today date on trip form if empty
+        const tripDateEl = document.getElementById('tripDate');
+        if (!tripDateEl.value) {
+          tripDateEl.value = new Date().toISOString().split('T')[0];
+        }
+
+        renderHeaderAndPlan();
+        renderSavedVesselsUI();
+        renderAllMetricsAndLogs();
+        updateGrtEstimator();
+      }
+
+      // ==========================================
+      // 5. PLAN TIER & HEADER CONTROLS
+      // ==========================================
+      function renderHeaderAndPlan() {
+        const account = getCurrentAccount();
+        if (!account) return;
+
+        document.getElementById('activeRoleLabel').textContent = account.role === 'admin' ? 'Master Admin' : 'Field Tester';
+        document.getElementById('activeUserName').textContent = account.name;
+
+        const planBtn = document.getElementById('planToggleBtn');
+        const proLockedState = document.getElementById('proLockedState');
+        const proUnlockedContent = document.getElementById('proUnlockedContent');
+        const proStatusHint = document.getElementById('proStatusHint');
+
+        if (account.plan === 'pro') {
+          planBtn.textContent = '★ Captain Pro';
+          planBtn.className = 'text-xs font-extrabold px-3 py-1.5 rounded-lg gold-gradient text-navy-950 shadow-xs transition';
+          proLockedState.classList.add('hidden');
+          proUnlockedContent.classList.remove('hidden');
+          proStatusHint.textContent = 'Unlocked';
+        } else {
+          planBtn.textContent = 'Basic Plan (Switch to Pro)';
+          planBtn.className = 'text-xs font-bold px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/20 transition';
+          proLockedState.classList.remove('hidden');
+          proUnlockedContent.classList.add('hidden');
+          proStatusHint.textContent = 'Basic Tier';
+        }
+
+        const manageTestersBtn = document.getElementById('manageTestersBtn');
+        if (account.role === 'admin') {
+          manageTestersBtn.classList.remove('hidden');
+        } else {
+          manageTestersBtn.classList.add('hidden');
+        }
+
+        const targetSelect = document.getElementById('targetLicenseSelect');
+        if (account.targetLicense) {
+          targetSelect.value = account.targetLicense;
+        }
+      }
+
+      function togglePlanTier() {
+        const account = getCurrentAccount();
+        if (!account) return;
+        account.plan = account.plan === 'pro' ? 'basic' : 'pro';
+        writeStorage(appState);
+        renderHeaderAndPlan();
+        renderAllMetricsAndLogs();
+      }
+
+      document.getElementById('planToggleBtn').addEventListener('click', togglePlanTier);
+      document.getElementById('unlockProInlineBtn').addEventListener('click', togglePlanTier);
+
+      document.getElementById('targetLicenseSelect').addEventListener('change', function (e) {
+        const account = getCurrentAccount();
+        if (!account) return;
+        account.targetLicense = e.target.value;
+        writeStorage(appState);
+        renderAllMetricsAndLogs();
+      });
+
+      // ==========================================
+      // 6. SAVED VESSELS MANAGEMENT & ONE-CLICK FILL
+      // ==========================================
+      function applyVesselToTripForm(vessel) {
+        if (!vessel) return;
+        document.getElementById('vesselName').value = vessel.name || '';
+        document.getElementById('officialNumber').value = vessel.officialNumber || '';
+        document.getElementById('vesselGrt').value = vessel.grt || '';
+        document.getElementById('propulsionType').value = vessel.propulsion || 'Motor';
+        document.getElementById('vesselHp').value = vessel.hp || '';
+        if (vessel.defaultWaters) document.getElementById('watersType').value = vessel.defaultWaters;
+        if (vessel.defaultCapacity) document.getElementById('marinerCapacity').value = vessel.defaultCapacity;
+        updateLiveCfrFeedback();
+      }
+
+      function renderSavedVesselsUI() {
+        const account = getCurrentAccount();
+        if (!account) return;
+        const vessels = getAccountVessels(account.id);
+
+        document.getElementById('savedVesselCountBadge').textContent = vessels.length;
+
+        // Populate quick dropdown
+        const quickSelect = document.getElementById('quickVesselSelect');
+        quickSelect.innerHTML = '<option value="">-- Select a saved vessel to auto-fill --</option>';
+        vessels.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.id;
+          opt.textContent = `${v.name} (${v.grt} GRT • ${v.officialNumber})`;
+          quickSelect.appendChild(opt);
+        });
+
+        // Populate clickable vessel chips
+        const pillsContainer = document.getElementById('savedVesselPills');
+        pillsContainer.innerHTML = '';
+        if (vessels.length === 0) {
+          pillsContainer.innerHTML = '<span class="text-[11px] text-slate-400">No saved vessels yet. Add one above or via "+ Saved Vessels".</span>';
+        } else {
+          vessels.forEach(v => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-navy-900 hover:text-white text-navy-900 border border-slate-300 text-[11px] font-bold shadow-2xs transition';
+            chip.textContent = `${v.name} (${v.grt} GRT)`;
+            chip.addEventListener('click', function () {
+              quickSelect.value = v.id;
+              applyVesselToTripForm(v);
+            });
+            pillsContainer.appendChild(chip);
+          });
+        }
+
+        // Populate Modal list
+        const modalList = document.getElementById('savedVesselsList');
+        modalList.innerHTML = '';
+        if (vessels.length === 0) {
+          modalList.innerHTML = '<p class="text-xs text-slate-500 bg-slate-50 p-4 rounded-xl border border-slate-200 text-center">No vessels saved on this account yet.</p>';
+        } else {
+          vessels.forEach(v => {
+            const card = document.createElement('div');
+            card.className = 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-white';
+            card.innerHTML = `
+              <div>
+                <p class="text-xs font-extrabold text-navy-900">${escapeHtml(v.name)} <span class="text-gold-600">(${v.grt} GRT)</span></p>
+                <p class="text-[11px] text-slate-500">ID: ${escapeHtml(v.officialNumber)} &bull; ${escapeHtml(v.propulsion)} ${v.hp ? '&bull; ' + escapeHtml(v.hp) + ' HP' : ''} &bull; Default: ${escapeHtml(v.defaultWaters || 'Shoreward')}</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-use="${v.id}" class="px-2.5 py-1 rounded-lg gold-gradient text-navy-950 text-[11px] font-extrabold">Use</button>
+                <button type="button" data-edit="${v.id}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Edit</button>
+                <button type="button" data-del="${v.id}" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">Delete</button>
+              </div>
+            `;
+            modalList.appendChild(card);
+          });
+
+          modalList.querySelectorAll('[data-use]').forEach(btn => {
+            btn.addEventListener('click', function () {
+              const v = vessels.find(x => x.id === this.getAttribute('data-use'));
+              applyVesselToTripForm(v);
+              document.getElementById('vesselModal').classList.add('hidden');
+            });
+          });
+
+          modalList.querySelectorAll('[data-edit]').forEach(btn => {
+            btn.addEventListener('click', function () {
+              const v = vessels.find(x => x.id === this.getAttribute('data-edit'));
+              if (!v) return;
+              document.getElementById('editVesselId').value = v.id;
+              document.getElementById('svName').value = v.name;
+              document.getElementById('svOfficial').value = v.officialNumber;
+              document.getElementById('svGrt').value = v.grt;
+              document.getElementById('svPropulsion').value = v.propulsion || 'Motor';
+              document.getElementById('svHp').value = v.hp || '';
+              document.getElementById('svDefaultWaters').value = v.defaultWaters || 'Shoreward';
+              document.getElementById('svDefaultCapacity').value = v.defaultCapacity || 'Master';
+              document.getElementById('vesselFormTitle').textContent = 'Edit Saved Vessel';
+              document.getElementById('cancelVesselEditBtn').classList.remove('hidden');
+            });
+          });
+
+          modalList.querySelectorAll('[data-del]').forEach(btn => {
+            btn.addEventListener('click', function () {
+              const idToRemove = this.getAttribute('data-del');
+              appState.vesselsByAccount[account.id] = vessels.filter(x => x.id !== idToRemove);
+              writeStorage(appState);
+              renderSavedVesselsUI();
+            });
+          });
+        }
+      }
+
+      document.getElementById('quickVesselSelect').addEventListener('change', function () {
+        const account = getCurrentAccount();
+        if (!account || !this.value) return;
+        const vessel = getAccountVessels(account.id).find(v => v.id === this.value);
+        applyVesselToTripForm(vessel);
+      });
+
+      document.getElementById('saveCurrentVesselQuickBtn').addEventListener('click', function () {
+        const account = getCurrentAccount();
+        if (!account) return;
+        const name = (document.getElementById('vesselName').value || '').trim();
+        const official = (document.getElementById('officialNumber').value || '').trim();
+        const grt = parseFloat(document.getElementById('vesselGrt').value);
+
+        if (!name || !official || isNaN(grt) || grt <= 0) {
+          alert('Enter Vessel Name, Official/State Number, and Gross Tons (GRT) in the form first to save this vessel.');
+          return;
+        }
+
+        const vessels = getAccountVessels(account.id);
+        vessels.push({
+          id: 'v_' + Date.now(),
+          name,
+          officialNumber: official,
+          grt,
+          propulsion: document.getElementById('propulsionType').value,
+          hp: document.getElementById('vesselHp').value.trim(),
+          defaultWaters: document.getElementById('watersType').value,
+          defaultCapacity: document.getElementById('marinerCapacity').value
+        });
+        writeStorage(appState);
+        renderSavedVesselsUI();
+      });
+
+      document.getElementById('savedVesselForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const account = getCurrentAccount();
+        if (!account) return;
+
+        const editId = document.getElementById('editVesselId').value;
+        const payload = {
+          id: editId || ('v_' + Date.now()),
+          name: document.getElementById('svName').value.trim(),
+          officialNumber: document.getElementById('svOfficial').value.trim(),
+          grt: parseFloat(document.getElementById('svGrt').value) || 1,
+          propulsion: document.getElementById('svPropulsion').value,
+          hp: document.getElementById('svHp').value.trim(),
+          defaultWaters: document.getElementById('svDefaultWaters').value,
+          defaultCapacity: document.getElementById('svDefaultCapacity').value
+        };
+
+        const vessels = getAccountVessels(account.id);
+        if (editId) {
+          const idx = vessels.findIndex(v => v.id === editId);
+          if (idx !== -1) vessels[idx] = payload;
+        } else {
+          vessels.push(payload);
+        }
+
+        writeStorage(appState);
+        resetVesselModalForm();
+        renderSavedVesselsUI();
+      });
+
+      function resetVesselModalForm() {
+        document.getElementById('savedVesselForm').reset();
+        document.getElementById('editVesselId').value = '';
+        document.getElementById('vesselFormTitle').textContent = 'Add New Vessel to Fleet';
+        document.getElementById('cancelVesselEditBtn').classList.add('hidden');
+      }
+
+      document.getElementById('cancelVesselEditBtn').addEventListener('click', resetVesselModalForm);
+      document.getElementById('openVesselModalBtn').addEventListener('click', function () {
+        renderSavedVesselsUI();
+        document.getElementById('vesselModal').classList.remove('hidden');
+      });
+      document.getElementById('closeVesselModalBtn').addEventListener('click', function () {
+        resetVesselModalForm();
+        document.getElementById('vesselModal').classList.add('hidden');
+      });
+
+      // ==========================================
+      // 7. LIVE GRT TONNAGE ESTIMATOR
+      // ==========================================
+      function updateGrtEstimator() {
+        const L = parseFloat(document.getElementById('grtLength').value) || 0;
+        const B = parseFloat(document.getElementById('grtBreadth').value) || 0;
+        const D = parseFloat(document.getElementById('grtDepth').value) || 0;
+        const C = parseFloat(document.getElementById('grtHullFactor').value) || 0.5;
+
+        const rawGrt = (L * B * D * C) / 100;
+        const roundedGrt = Math.max(0.1, Math.round(rawGrt * 10) / 10);
+
+        document.getElementById('grtResultValue').textContent = `${roundedGrt.toFixed(1)} GRT`;
+
+        const ruleInsight = document.getElementById('grtRuleInsight');
+        if (roundedGrt >= 100) {
+          ruleInsight.textContent = 'Threshold: ≥100 GRT requires 8.0 hours underway for 1 qualifying USCG day (46 CFR 10.232).';
+        } else {
+          ruleInsight.textContent = 'Threshold: <100 GRT requires 4.0 hours underway for 1 qualifying USCG day (46 CFR 10.232).';
+        }
+
+        const tonnageNote = document.getElementById('grtMasterTonnageNote');
+        if (roundedGrt > 25) {
+          tonnageNote.textContent = 'Master Tonnage Credit: Over 25 GRT qualifies toward 50/100 GRT Master scope calculations.';
+        } else {
+          tonnageNote.textContent = 'Master Tonnage Note: ≤25 GRT qualifies for OUPV & 25 GRT Master base service.';
+        }
+
+        return roundedGrt;
+      }
+
+      ['grtLength', 'grtBreadth', 'grtDepth', 'grtHullFactor'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', updateGrtEstimator);
+        el.addEventListener('change', updateGrtEstimator);
+      });
+
+      document.getElementById('openGrtModalBtn').addEventListener('click', function () {
+        updateGrtEstimator();
+        document.getElementById('grtModal').classList.remove('hidden');
+      });
+      document.getElementById('closeGrtModalBtn').addEventListener('click', function () {
+        document.getElementById('grtModal').classList.add('hidden');
+      });
+      document.getElementById('applyGrtToFormBtn').addEventListener('click', function () {
+        const val = updateGrtEstimator();
+        document.getElementById('vesselGrt').value = val.toFixed(1);
+        updateLiveCfrFeedback();
+        document.getElementById('grtModal').classList.add('hidden');
+      });
+
+      // ==========================================
+      // 8. TRIP LOGGING & LIVE CFR FEEDBACK
+      // ==========================================
+      function updateLiveCfrFeedback() {
+        const grt = parseFloat(document.getElementById('vesselGrt').value);
+        const hrs = parseFloat(document.getElementById('hoursUnderway').value);
+        const box = document.getElementById('cfrLiveFeedback');
+
+        if (isNaN(grt) || grt <= 0 || isNaN(hrs) || hrs <= 0) {
+          box.className = 'rounded-xl bg-slate-100 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-700';
+          box.innerHTML = 'Enter <span class="font-bold">GRT</span> and <span class="font-bold">Hours Underway</span> to preview USCG qualifying day credit.';
+          return;
+        }
+
+        const check = evaluateEntryCredit({ grt, hours: hrs });
+        if (check.qualifies) {
+          box.className = 'rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900 font-medium';
+          box.innerHTML = `<span class="font-extrabold text-emerald-700">✓ Qualifies for 1.0 Sea Day</span> — Meets ${check.ruleLabel} threshold (${hrs} hrs logged).`;
+        } else {
+          box.className = 'rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 font-medium';
+          box.innerHTML = `<span class="font-extrabold text-amber-700">⚠ Below Daily Threshold (0 Days)</span> — ${check.ruleLabel} requires at least ${check.requiredHours.toFixed(1)} hrs underway.`;
+        }
+      }
+
+      document.getElementById('vesselGrt').addEventListener('input', updateLiveCfrFeedback);
+      document.getElementById('hoursUnderway').addEventListener('input', updateLiveCfrFeedback);
+
+      document.getElementById('tripForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const account = getCurrentAccount();
+        if (!account) return;
+
+        const logs = getAccountLogs(account.id);
+        const newEntry = {
+          id: 'trip_' + Date.now(),
+          vesselName: document.getElementById('vesselName').value.trim(),
+          officialNumber: document.getElementById('officialNumber').value.trim(),
+          grt: parseFloat(document.getElementById('vesselGrt').value) || 0,
+          propulsion: document.getElementById('propulsionType').value,
+          hp: document.getElementById('vesselHp').value.trim(),
+          date: document.getElementById('tripDate').value,
+          hours: parseFloat(document.getElementById('hoursUnderway').value) || 0,
+          waters: document.getElementById('watersType').value,
+          capacity: document.getElementById('marinerCapacity').value,
+          bodyOfWater: document.getElementById('bodyOfWater').value.trim(),
+          notes: document.getElementById('tripNotes').value.trim()
+        };
+
+        logs.unshift(newEntry);
+        writeStorage(appState);
+
+        // Keep vessel info populated for rapid logging, clear voyage-specific fields
+        document.getElementById('hoursUnderway').value = '';
+        document.getElementById('tripNotes').value = '';
+        updateLiveCfrFeedback();
+        renderAllMetricsAndLogs();
+      });
+
+      // ==========================================
+      // 9. RENDER STATS, PRO UPGRADE TRACKER & LOG TABLE
+      // ==========================================
+      const LICENSE_GOALS = {
+        oupv_inland: { label: 'OUPV Inland / Great Lakes', totalReq: 360, seawardReq: 0 },
+        oupv_nc: { label: 'OUPV Near Coastal', totalReq: 360, seawardReq: 90 },
+        master_100_inland: { label: 'Master 25/50/100 GRT Inland', totalReq: 360, seawardReq: 0 },
+        master_100_nc: { label: 'Master 25/50/100 GRT Near Coastal', totalReq: 720, seawardReq: 360 },
+        master_200_nc: { label: 'Master 200 GRT Near Coastal', totalReq: 1080, seawardReq: 540 },
+        renewal: { label: 'MMC Renewal (5-Year Recency)', totalReq: 360, seawardReq: 0 }
+      };
+
+      function renderAllMetricsAndLogs() {
+        const account = getCurrentAccount();
+        if (!account) return;
+
+        const logs = getAccountLogs(account.id);
+        const summary = calculateUsgcSummary(logs);
+
+        // Top KPIs
+        document.getElementById('statTotalDays').textContent = summary.totalQualifyingDays;
+        document.getElementById('statSeawardDays').textContent = summary.seawardDays;
+        document.getElementById('statShorewardDays').textContent = summary.shorewardDays;
+        document.getElementById('statTotalHours').textContent = summary.totalHours.toFixed(1);
+        document.getElementById('statRawEntries').textContent = `${summary.rawCount} logged ${summary.rawCount === 1 ? 'voyage' : 'voyages'}`;
+
+        // Captain Pro Upgrade Progress
+        const goal = LICENSE_GOALS[account.targetLicense] || LICENSE_GOALS.oupv_nc;
+        const pct = Math.min(100, Math.round((summary.totalQualifyingDays / goal.totalReq) * 100));
+        document.getElementById('upgradeOverallPct').textContent = `${pct}%`;
+        document.getElementById('upgradeSummaryText').textContent = `${summary.totalQualifyingDays} / ${goal.totalReq} Qualifying Days`;
+        document.getElementById('upgradeProgressBar').style.width = `${pct}%`;
+
+        const seawardNote = document.getElementById('upgradeSeawardRequirement');
+        if (goal.seawardReq > 0) {
+          const seaRem = Math.max(0, goal.seawardReq - summary.seawardDays);
+          seawardNote.textContent = `Seaward Requirement: ${summary.seawardDays} / ${goal.seawardReq} Seaward days completed (${seaRem} remaining).`;
+        } else {
+          seawardNote.textContent = 'Seaward Requirement: None (Shoreward & Seaward days both count 100%).';
+        }
+
+        // CG-719S Per-Vessel Breakdown Table
+        const cgBody = document.getElementById('cg719sTableBody');
+        cgBody.innerHTML = '';
+        if (summary.vesselSummaries.length === 0) {
+          cgBody.innerHTML = '<tr><td colspan="6" class="px-3 py-4 text-center text-slate-400">No qualifying sea service logged yet.</td></tr>';
+        } else {
+          summary.vesselSummaries.forEach(vs => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td class="px-3 py-2 font-bold text-navy-900">${escapeHtml(vs.vesselName)} <span class="block text-[10px] font-normal text-slate-500">${escapeHtml(vs.officialNumber)} &bull; ${escapeHtml(vs.propulsion)}</span></td>
+              <td class="px-3 py-2 text-right font-semibold">${vs.grt}</td>
+              <td class="px-3 py-2 text-right font-extrabold text-navy-900">${vs.totalDays}</td>
+              <td class="px-3 py-2 text-right font-semibold text-blue-700">${vs.seawardDays}</td>
+              <td class="px-3 py-2 text-right font-semibold text-emerald-700">${vs.shorewardDays}</td>
+              <td class="px-3 py-2 text-slate-600">${escapeHtml(vs.minDate)} to ${escapeHtml(vs.maxDate)}</td>
+            `;
+            cgBody.appendChild(tr);
+          });
+        }
+
+        // Main Voyage Log Table
+        const filterQuery = (document.getElementById('logSearchInput').value || '').trim().toLowerCase();
+        const filteredLogs = logs.filter(item => {
+          if (!filterQuery) return true;
+          return (
+            (item.vesselName || '').toLowerCase().includes(filterQuery) ||
+            (item.officialNumber || '').toLowerCase().includes(filterQuery) ||
+            (item.waters || '').toLowerCase().includes(filterQuery) ||
+            (item.bodyOfWater || '').toLowerCase().includes(filterQuery) ||
+            (item.date || '').includes(filterQuery)
+          );
+        });
+
+        const logBody = document.getElementById('logTableBody');
+        logBody.innerHTML = '';
+        if (filteredLogs.length === 0) {
+          logBody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No matching sea service entries found.</td></tr>';
+        } else {
+          // Track first qualifying occurrence per date to show deduplication badge cleanly
+          const seenQualifyingDates = new Set();
+          filteredLogs.forEach(item => {
+            const check = evaluateEntryCredit(item);
+            let badgeHtml = '';
+            if (!check.qualifies) {
+              badgeHtml = `<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">0 Days (&lt;${check.requiredHours}h)</span>`;
+            } else if (seenQualifyingDates.has(item.date)) {
+              badgeHtml = `<span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px]">Same-Day Combined</span>`;
+            } else {
+              seenQualifyingDates.add(item.date);
+              badgeHtml = `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">1.0 Day</span>`;
+            }
+
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50';
+            tr.innerHTML = `
+              <td class="px-3.5 py-2.5 font-bold text-navy-900 whitespace-nowrap">${escapeHtml(item.date)}</td>
+              <td class="px-3.5 py-2.5">
+                <span class="font-bold text-slate-900">${escapeHtml(item.vesselName)}</span>
+                <span class="block text-[10px] text-slate-500">${escapeHtml(item.officialNumber)} &bull; ${item.grt} GRT</span>
+              </td>
+              <td class="px-3.5 py-2.5">
+                <span class="font-semibold ${item.waters === 'Seaward' ? 'text-blue-700' : 'text-emerald-700'}">${escapeHtml(item.waters)}</span>
+                <span class="block text-[10px] text-slate-500">${escapeHtml(item.capacity)}${item.bodyOfWater ? ' &bull; ' + escapeHtml(item.bodyOfWater) : ''}</span>
+              </td>
+              <td class="px-3.5 py-2.5 text-right font-bold text-slate-800">${parseFloat(item.hours).toFixed(2)}</td>
+              <td class="px-3.5 py-2.5 text-center">${badgeHtml}</td>
+              <td class="px-3.5 py-2.5 text-right no-print">
+                <button type="button" data-del-trip="${item.id}" class="text-red-500 hover:text-red-700 font-bold text-[11px]">Delete</button>
+              </td>
+            `;
+            logBody.appendChild(tr);
+          });
+
+          logBody.querySelectorAll('[data-del-trip]').forEach(btn => {
+            btn.addEventListener('click', function () {
+              const id = this.getAttribute('data-del-trip');
+              appState.logsByAccount[account.id] = logs.filter(x => x.id !== id);
+              writeStorage(appState);
+              renderAllMetricsAndLogs();
+            });
+          });
+        }
+      }
+
+      document.getElementById('logSearchInput').addEventListener('input', renderAllMetricsAndLogs);
+
+      // ==========================================
+      // 10. MASTER ADMIN TESTER MANAGEMENT
+      // ==========================================
+      document.getElementById('manageTestersBtn').addEventListener('click', function () {
+        const container = document.getElementById('testerSlotsContainer');
+        container.innerHTML = '';
+        const testers = appState.accounts.filter(a => a.role === 'tester');
+
+        testers.forEach((t, idx) => {
+          const row = document.createElement('div');
+          row.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-slate-50 p-3 rounded-xl border border-slate-200';
+          row.innerHTML = `
+            <div class="sm:col-span-5">
+              <label class="block text-[10px] font-bold uppercase text-slate-500">Slot ${idx + 1} Name</label>
+              <input type="text" data-tester-name="${t.id}" value="${escapeHtml(t.name)}"
+                class="w-full mt-0.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-navy-900">
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[10px] font-bold uppercase text-slate-500">Access PIN</label>
+              <input type="text" maxlength="6" data-tester-pin="${t.id}" value="${escapeHtml(t.pin)}"
+                class="w-full mt-0.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold tracking-widest text-navy-900">
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-[10px] font-bold uppercase text-slate-500">Tier Plan</label>
+              <select data-tester-plan="${t.id}" class="w-full mt-0.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-navy-900">
+                <option value="pro" ${t.plan === 'pro' ? 'selected' : ''}>Captain Pro</option>
+                <option value="basic" ${t.plan === 'basic' ? 'selected' : ''}>Basic</option>
+              </select>
+            </div>
+          `;
+          container.appendChild(row);
+        });
+
+        document.getElementById('testersModal').classList.remove('hidden');
+      });
+
+      document.getElementById('closeTestersModalBtn').addEventListener('click', function () {
+        document.getElementById('testersModal').classList.add('hidden');
+      });
+
+      document.getElementById('saveTestersBtn').addEventListener('click', function () {
+        appState.accounts.forEach(acc => {
+          if (acc.role !== 'tester') return;
+          const nameInput = document.querySelector(`[data-tester-name="${acc.id}"]`);
+          const pinInput = document.querySelector(`[data-tester-pin="${acc.id}"]`);
+          const planSelect = document.querySelector(`[data-tester-plan="${acc.id}"]`);
+          if (nameInput && nameInput.value.trim()) acc.name = nameInput.value.trim();
+          if (pinInput && pinInput.value.trim()) acc.pin = pinInput.value.trim();
+          if (planSelect) acc.plan = planSelect.value;
+        });
+        writeStorage(appState);
+        document.getElementById('testersModal').classList.add('hidden');
+      });
+
+      // ==========================================
+      // 11. EXPORT CSV, JSON BACKUP/RESTORE & PRINT
+      // ==========================================
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      document.getElementById('exportCsvBtn').addEventListener('click', function () {
+        const account = getCurrentAccount();
+        if (!account) return;
+        const logs = getAccountLogs(account.id);
+        const headers = ['Date', 'Vessel Name', 'Official Number', 'GRT', 'Propulsion', 'HP', 'Waters (Part 7)', 'Capacity', 'Hours Underway', 'Qualifies (CFR)', 'Body of Water', 'Notes'];
+        const rows = logs.map(l => {
+          const q = evaluateEntryCredit(l).qualifies ? 'Yes' : 'No';
+          return [l.date, l.vesselName, l.officialNumber, l.grt, l.propulsion, l.hp, l.waters, l.capacity, l.hours, q, l.bodyOfWater, l.notes]
+            .map(val => `"${String(val ?? '').replace(/"/g, '""')}"`)
+            .join(',');
+        });
+        const csv = [headers.join(','), ...rows].join('\n');
+        downloadFile(`GCMA_SeaService_${account.id}_${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8;');
+      });
+
+      document.getElementById('backupJsonBtn').addEventListener('click', function () {
+        const account = getCurrentAccount();
+        if (!account) return;
+        const backupPayload = {
+          app: 'Gulf Coast Mariner Academy Sea Service Logbook',
+          exportedAt: new Date().toISOString(),
+          account: { id: account.id, name: account.name, plan: account.plan, targetLicense: account.targetLicense },
+          vessels: getAccountVessels(account.id),
+          logs: getAccountLogs(account.id)
+        };
+        downloadFile(`GCMA_Backup_${account.id}_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(backupPayload, null, 2), 'application/json');
+      });
+
+      document.getElementById('restoreJsonInput').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        const account = getCurrentAccount();
+        if (!file || !account) return;
+
+        const reader = new FileReader();
+        reader.onload = function (evt) {
+          try {
+            const parsed = JSON.parse(evt.target.result);
+            if (Array.isArray(parsed.logs)) {
+              appState.logsByAccount[account.id] = parsed.logs;
+            }
+            if (Array.isArray(parsed.vessels)) {
+              appState.vesselsByAccount[account.id] = parsed.vessels;
+            }
+            writeStorage(appState);
+            renderSavedVesselsUI();
+            renderAllMetricsAndLogs();
+            alert('Backup restored successfully for ' + account.name + '.');
+          } catch (err) {
+            alert('Could not read JSON backup file. Please verify the file format.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('printLogBtn').addEventListener('click', function () {
+        window.print();
+      });
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Boot
+      populateLoginDropdown();
+      if (appState.currentAccountId) {
+        enterApp();
+      }
+    })();
+  </script>
+</body>
+</html>

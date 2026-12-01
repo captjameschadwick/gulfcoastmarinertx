@@ -12,6 +12,7 @@
   <link id="app-favicon" rel="icon" type="image/png" />
   <link id="apple-touch-icon" rel="apple-touch-icon" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script>
     (function () {
       const size = 512;
@@ -257,8 +258,17 @@
       margin-bottom: 14px;
     }
 
+    .card-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
     .card h2 { margin: 0 0 4px; font-size: 16px; }
-    .card-sub { margin: 0 0 14px; font-size: 12px; color: var(--muted); }
+    .card-sub { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
 
     .kpis {
       display: grid;
@@ -280,6 +290,25 @@
     .kpi-val { font-size: 24px; font-weight: 700; margin: 4px 0 2px; }
     .kpi-note { font-size: 11px; color: var(--muted); }
 
+    .cap-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    @media (min-width: 680px) { .cap-strip { grid-template-columns: repeat(4, 1fr); } }
+
+    .cap-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12px;
+    }
+
+    .cap-box strong { display: block; font-size: 14px; color: #f3f7fb; margin-top: 2px; }
+
     .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
     @media (min-width: 640px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
 
@@ -299,7 +328,7 @@
       font-family: inherit;
     }
 
-    textarea { min-height: 74px; resize: vertical; }
+    textarea { min-height: 68px; resize: vertical; }
 
     .btn {
       background: var(--surface-2);
@@ -326,6 +355,14 @@
       padding: 10px 12px;
       font-size: 13px;
       margin-top: 12px;
+    }
+
+    .drawer-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
     }
 
     .progress-track {
@@ -365,6 +402,29 @@
       gap: 10px;
     }
 
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    @media (min-width: 640px) { .check-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .check-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .check-chip input { width: auto; margin: 0; }
+
     .cg-sheet {
       background: #0b1726;
       border: 1px solid rgba(234, 179, 8, 0.35);
@@ -400,6 +460,19 @@
       background: var(--surface-2);
       color: #fde047;
       font-weight: 700;
+    }
+
+    .attest-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .sig-line {
+      border-bottom: 1px solid var(--muted);
+      height: 24px;
+      margin-top: 8px;
     }
 
     .app-footer {
@@ -453,10 +526,11 @@
 
     @media print {
       body { background: #fff; color: #000; padding: 0; }
-      .nav-tabs, .user-controls, .banner, .btn, #adminCustomerCard, #loginModal { display: none !important; }
+      .nav-tabs, .user-controls, .banner, .btn, #adminCustomerCard, #loginModal, .no-print { display: none !important; }
       .card, .cg-sheet { background: #fff; color: #000; border: 1px solid #999; }
       .cg-table th { background: #eee; color: #000; }
       .cg-table th, .cg-table td { border: 1px solid #666; color: #000; }
+      .sig-line { border-bottom: 1px solid #000; }
       .muted, .app-footer, .app-footer strong, .app-footer a { color: #222 !important; }
     }
   </style>
@@ -466,7 +540,7 @@
   <div id="loginModal" class="modal-backdrop">
     <div class="modal">
       <h2 style="margin:0 0 4px;">GCMA Sea Service Logbook</h2>
-      <p class="muted" style="margin:0 0 14px;">Select your account and enter your 4-digit PIN.</p>
+      <p class="muted" style="margin:0 0 14px;">Select your account and enter your PIN.</p>
       <div style="margin-bottom:12px;">
         <label for="loginAccount">Account</label>
         <select id="loginAccount"></select>
@@ -503,7 +577,7 @@
 
     <!-- MASTER ADMIN LIVE CUSTOMER TALLY -->
     <section id="adminCustomerCard" class="card hidden" style="border-color: rgba(234, 179, 8, 0.35);">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+      <div class="card-header-row">
         <div>
           <h2 style="color:#fde047;">Customer & Beta Roster Tally</h2>
           <p class="card-sub" style="margin:0;">Live cross-device customer overview powered by Supabase.</p>
@@ -545,12 +619,17 @@
       </div>
     </div>
 
+    <div id="maintAlertBanner" class="banner hidden" style="background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.35);color:#fca5a5;">
+      <span id="maintAlertText"></span>
+      <button id="gotoMaintBtn" class="btn btn-sm">View Vessels</button>
+    </div>
+
     <nav class="nav-tabs">
       <button class="tab-btn active" data-tab="logbook">Logbook</button>
       <button class="tab-btn" data-tab="cg719s">CG-719S Form</button>
-      <button class="tab-btn" data-tab="protracker">Pro Upgrade & Certs</button>
+      <button class="tab-btn" data-tab="protracker">Upgrade & Certs</button>
       <button class="tab-btn" data-tab="vessels">Vessels & Maint.</button>
-      <button class="tab-btn" data-tab="tools">Reminders & Tools</button>
+      <button class="tab-btn" data-tab="tools">Account & Tools</button>
     </nav>
 
     <!-- TAB 1: LOGBOOK -->
@@ -559,7 +638,7 @@
         <div class="kpi">
           <div class="kpi-label">Qualifying Days</div>
           <div id="kpiQualDays" class="kpi-val">0</div>
-          <div class="kpi-note">Max 1/day (46 CFR 10.232)</div>
+          <div class="kpi-note">4+ hrs · Max 1/day (46 CFR 10.232)</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Seaward Days</div>
@@ -567,9 +646,9 @@
           <div class="kpi-note">Seaward of Boundary Lines</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Shoreward Days</div>
+          <div class="kpi-label">Shoreward / GL</div>
           <div id="kpiShoreDays" class="kpi-val">0</div>
-          <div class="kpi-note">Inland / Bays / Rivers</div>
+          <div class="kpi-note">Inland / Bays / Great Lakes</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Underway Hours</div>
@@ -578,9 +657,29 @@
         </div>
       </div>
 
+      <!-- Service Capacity Breakdown -->
+      <div class="cap-strip">
+        <div class="cap-box">
+          <span class="muted">Master</span>
+          <strong id="capMaster">0 days · 0.0 hrs</strong>
+        </div>
+        <div class="cap-box">
+          <span class="muted">Mate / OIC</span>
+          <strong id="capMate">0 days · 0.0 hrs</strong>
+        </div>
+        <div class="cap-box">
+          <span class="muted">Operator (OUPV)</span>
+          <strong id="capOupv">0 days · 0.0 hrs</strong>
+        </div>
+        <div class="cap-box">
+          <span class="muted">Deckhand / Crew</span>
+          <strong id="capDeck">0 days · 0.0 hrs</strong>
+        </div>
+      </div>
+
       <div class="card">
         <h2>Log Sea Service Entry</h2>
-        <p class="card-sub">Qualifying credit calculates automatically from hours underway and waters.</p>
+        <p class="card-sub">Qualifying credit calculates automatically from hours underway (4+ hrs = 1 day, max 1/day) and 46 CFR Part 7 waters.</p>
 
         <div style="margin-bottom:12px;">
           <label for="quickVessel">Saved Vessel Quick-Fill</label>
@@ -600,7 +699,7 @@
           </div>
           <div>
             <label for="grt">Gross Tons (GRT) *</label>
-            <input id="grt" type="number" step="0.1" min="0" placeholder="e.g. 42" />
+            <input id="grt" type="number" step="0.1" min="0.1" placeholder="e.g. 42" />
           </div>
           <div>
             <label for="propulsion">Propulsion *</label>
@@ -622,8 +721,9 @@
           <div>
             <label for="waters">Waters (46 CFR Part 7) *</label>
             <select id="waters">
-              <option value="Shoreward">Shoreward (Inland / Bays / Rivers)</option>
-              <option value="Seaward">Seaward of Boundary Lines</option>
+              <option value="Shoreward">Shoreward of Boundary Line (Inland / Bays / Rivers)</option>
+              <option value="Seaward">Seaward of Boundary Line</option>
+              <option value="Great Lakes">Great Lakes</option>
             </select>
           </div>
           <div>
@@ -664,7 +764,7 @@
     <section id="tab-cg719s" class="hidden">
       <div class="card">
         <h2>USCG Form CG-719S Populator (Small Vessel Sea Service)</h2>
-        <p class="card-sub">Per USCG rules, complete one CG-719S form per vessel (under 200 GRT). Select a vessel below to auto-calculate your monthly grid and totals.</p>
+        <p class="card-sub">One CG-719S per vessel under 200 GRT (vessels 200+ GRT require signed company/master service letters). Auto-calculates monthly days, waters breakdown, and attestation.</p>
 
         <div class="grid-3">
           <div>
@@ -676,14 +776,58 @@
             <input id="cgApplicantName" placeholder="Last, First, Middle" />
           </div>
           <div>
-            <label for="cgRefNum">USCG Reference No. (if applicable)</label>
+            <label for="cgRefNum">USCG Reference No.</label>
             <input id="cgRefNum" placeholder="e.g. 2617623" />
           </div>
         </div>
 
-        <div class="row-actions">
-          <button id="printCg719sBtn" class="btn btn-gold">Print / Save PDF CG-719S Worksheet</button>
-          <a href="https://www.dco.uscg.mil/Portals/9/NMC/pdfs/forms/CG_719S.pdf" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">Download Blank Official CG-719S PDF</a>
+        <!-- Attestation / Witness Sign-Off Inputs -->
+        <div class="drawer-box no-print" style="margin-top:12px;">
+          <strong style="font-size:13px;">Section III Attestation / Witness Sign-Off</strong>
+          <div class="grid-3" style="margin-top:8px;">
+            <div>
+              <label for="cgAttestRole">Attesting Role</label>
+              <select id="cgAttestRole">
+                <option value="Owner">Vessel Owner</option>
+                <option value="Operator">Vessel Operator</option>
+                <option value="Master">Master</option>
+                <option value="Self-Certified Owner">Self-Certified Owner (Attach Proof of Ownership)</option>
+              </select>
+            </div>
+            <div>
+              <label for="cgAttestName">Owner / Master / Witness Name</label>
+              <input id="cgAttestName" placeholder="Full Name" />
+            </div>
+            <div>
+              <label for="cgAttestContact">Phone / Email</label>
+              <input id="cgAttestContact" placeholder="e.g. 361-555-0199" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Official PDF Direct Overlay Controls -->
+        <div class="drawer-box no-print" style="margin-top:10px;">
+          <div class="card-header-row" style="margin-bottom:4px;">
+            <strong style="font-size:13px;">Direct Official CG-719S PDF Overlay (Optional)</strong>
+            <button id="toggleCalibrateBtn" class="btn btn-sm">Adjust PDF Offsets</button>
+          </div>
+          <p class="muted" style="margin:0 0 8px;">Select a blank official <code>CG_719S.pdf</code> from your device to stamp your vessel and monthly sea-day numbers directly onto the form.</p>
+          <div id="pdfOffsetDrawer" class="grid-2 hidden" style="margin-bottom:8px;">
+            <div>
+              <label for="pdfOffsetX">Horizontal Offset X (pts)</label>
+              <input id="pdfOffsetX" type="number" step="1" value="0" />
+            </div>
+            <div>
+              <label for="pdfOffsetY">Vertical Offset Y (pts)</label>
+              <input id="pdfOffsetY" type="number" step="1" value="0" />
+            </div>
+          </div>
+          <div class="row-actions" style="margin-top:0;">
+            <button id="printCg719sBtn" class="btn btn-gold">Print / Save Worksheet PDF</button>
+            <button id="stampOfficialPdfBtn" class="btn btn-primary">Stamp Onto Blank CG-719S PDF</button>
+            <a href="https://www.dco.uscg.mil/Portals/9/NMC/pdfs/forms/CG_719S.pdf" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">Get Blank CG-719S</a>
+            <input id="blankCgPdfInput" type="file" accept="application/pdf" class="hidden" />
+          </div>
         </div>
 
         <div id="cg719sOutput" class="cg-sheet"></div>
@@ -694,11 +838,12 @@
     <section id="tab-protracker" class="hidden">
       <div class="card">
         <h2>License Upgrade & Tonnage Tracker <span class="pill pill-pro" style="vertical-align:middle;margin-left:6px;">Captain Pro</span></h2>
-        <p class="card-sub">Track sea-day and vessel GRT progress toward a license goal (up to 500 GRT benchmark). Estimates only—final eligibility is determined by USCG NMC per 46 CFR Part 11.</p>
+        <p class="card-sub">Track sea-day and vessel GRT progress toward USCG credential goals (46 CFR Part 11). Final eligibility is determined by USCG NMC.</p>
 
         <div id="proTrackerLockedBox" class="lock-box hidden">
           <p style="margin:0 0 8px;font-weight:600;">License Upgrade & Certification Trackers are Captain Pro features.</p>
-          <p class="muted" style="margin:0;">Switch to a Captain Pro account (or upgrade a tester slot in Reminders & Tools) to track upgrades and certificate renewals.</p>
+          <p class="muted" style="margin:0 0 10px;">Upgrade to Captain Pro to unlock license upgrade milestones, certificate renewal alerts, maintenance logs, and routine vessel inspections.</p>
+          <a id="upgradeSquareBtn1" href="https://www.gulfcoastmarinertx.com" target="_blank" rel="noopener" class="btn btn-gold" style="text-decoration:none;">Upgrade to Captain Pro</a>
         </div>
 
         <div id="proTrackerUnlockedBox">
@@ -724,7 +869,7 @@
 
       <div id="certCard" class="card">
         <h2>Certificates & Renewal Tracker <span class="pill pill-pro" style="vertical-align:middle;margin-left:6px;">Captain Pro</span></h2>
-        <p class="card-sub">Track USCG credentials, First Aid/CPR, Radar Observer, STCW, towing endorsements, and renewal dates.</p>
+        <p class="card-sub">Track USCG MMC, First Aid/CPR, Radar Observer, STCW, towing endorsements, and expiration alerts.</p>
 
         <div id="certUnlockedBox">
           <div class="grid-3">
@@ -761,56 +906,64 @@
       </div>
     </section>
 
-    <!-- TAB 4: VESSELS, TONNAGE ESTIMATOR & MAINTENANCE -->
+    <!-- TAB 4: VESSELS, TONNAGE ESTIMATOR, INSPECTIONS & MAINTENANCE -->
     <section id="tab-vessels" class="hidden">
       <div class="card">
-        <h2>GRT Tonnage Estimator (Hull Only · Up to 500 GRT)</h2>
-        <p class="card-sub">Estimate gross tonnage from hull dimensions. <strong>Hull Depth</strong> is hull sheer-to-bottom only—exclude T-tops, consoles, outboards, masts/rigging, and keel. (Note: CG-719S applies to small vessels under 200 GRT; larger vessels should use documented GRT.)</p>
-        <div class="grid-3">
+        <div class="card-header-row">
           <div>
-            <label for="tonHullType">Hull / Propulsion Style</label>
-            <select id="tonHullType">
-              <option value="monohull">Monohull (Power / Bay / Flats)</option>
-              <option value="sail">Sailboat (Monohull Sail)</option>
-              <option value="aux_sail">Auxiliary Sail (Sail + Engine)</option>
-              <option value="catamaran">Catamaran / Twin-Hull</option>
-            </select>
+            <h2>Saved Vessels & Tonnage Estimator</h2>
+            <p class="card-sub" style="margin:0;">Manage fleet vessels or open the 46 CFR Part 69 simplified GRT estimator.</p>
           </div>
-          <div>
-            <label for="tonLength">Hull Length (ft)</label>
-            <input id="tonLength" type="number" step="0.1" min="1" placeholder="e.g. 23" />
-          </div>
-          <div>
-            <label for="tonBeam">Beam (ft)</label>
-            <input id="tonBeam" type="number" step="0.1" min="0.5" placeholder="e.g. 8.5" />
-          </div>
+          <button id="toggleEstimatorBtn" class="btn btn-sm btn-primary">Open GRT Estimator</button>
         </div>
-        <div class="grid-2" style="margin-top:10px;">
-          <div>
-            <label for="tonDepth">Hull Depth Only (ft, sheer to bottom)</label>
-            <input id="tonDepth" type="number" step="0.1" min="0.2" placeholder="e.g. 2.0" />
-          </div>
-          <div>
-            <label for="tonCabinFactor">Deck / Cabin Factor</label>
-            <select id="tonCabinFactor">
-              <option value="1">Open / Center Console / T-Top (Standard)</option>
-              <option value="1.15">Small Cuddy / Enclosed Cabin (+15%)</option>
-            </select>
-          </div>
-        </div>
-        <div id="tonResultBox" class="preview-box">
-          Enter Length, Beam, and Hull Depth to estimate GRT.
-        </div>
-        <div class="row-actions">
-          <button id="calcTonBtn" class="btn btn-primary">Calculate GRT</button>
-          <button id="applyTonBtn" class="btn">Send GRT to Logbook Form</button>
-        </div>
-      </div>
 
-      <div class="card">
-        <h2>Saved Vessels</h2>
-        <p class="card-sub">Store vessels for fast logbook entry and maintenance tracking.</p>
-        <div class="grid-3">
+        <!-- Collapsible Simplified Tonnage Estimator -->
+        <div id="estimatorDrawer" class="drawer-box hidden">
+          <strong style="font-size:13px;">46 CFR Part 69 Simplified GRT Estimator (Hull Only · Up to 500 GRT)</strong>
+          <p class="muted" style="margin:4px 0 10px;"><strong>Hull Depth (D)</strong> is sheer-to-bottom only—exclude T-tops, consoles, outboards, masts/rigging, and keel. Vessels 200+ GRT should use documented tonnage.</p>
+          <div class="grid-3">
+            <div>
+              <label for="tonHullType">Hull / Propulsion Style</label>
+              <select id="tonHullType">
+                <option value="power">Power / Ship-Shape Monohull (0.67)</option>
+                <option value="sail">Sailboat Monohull (0.50)</option>
+                <option value="aux_sail">Auxiliary Sail Monohull (0.50)</option>
+                <option value="catamaran">Catamaran / Twin-Hull (0.58)</option>
+                <option value="barge">Box / Barge / Scow Hull (0.84)</option>
+              </select>
+            </div>
+            <div>
+              <label for="tonLength">Hull Length (ft)</label>
+              <input id="tonLength" type="number" step="0.1" min="1" placeholder="e.g. 23" />
+            </div>
+            <div>
+              <label for="tonBeam">Beam (ft)</label>
+              <input id="tonBeam" type="number" step="0.1" min="0.5" placeholder="e.g. 8.5" />
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label for="tonDepth">Hull Depth Only (ft, sheer to bottom)</label>
+              <input id="tonDepth" type="number" step="0.1" min="0.2" placeholder="e.g. 2.0" />
+            </div>
+            <div>
+              <label for="tonDeckhouse">Principal Deckhouse / Enclosed Cabin</label>
+              <select id="tonDeckhouse">
+                <option value="0">None / Open Console / T-Top (0 cu ft)</option>
+                <option value="1">Small Enclosed Cabin (+15% hull vol.)</option>
+              </select>
+            </div>
+          </div>
+          <div id="tonResultBox" class="preview-box">
+            Enter Hull Length, Beam, and Hull Depth to estimate GRT.
+          </div>
+          <div class="row-actions">
+            <button id="calcTonBtn" class="btn btn-primary btn-sm">Calculate GRT</button>
+            <button id="applyTonBtn" class="btn btn-sm">Apply GRT to Forms</button>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top:12px;">
           <div>
             <label for="vName">Vessel Name *</label>
             <input id="vName" placeholder="Vessel name" />
@@ -821,10 +974,10 @@
           </div>
           <div>
             <label for="vGrt">Gross Tons (GRT) *</label>
-            <input id="vGrt" type="number" step="0.1" min="0" placeholder="GRT" />
+            <input id="vGrt" type="number" step="0.1" min="0.1" placeholder="GRT" />
           </div>
         </div>
-        <div class="grid-2" style="margin-top:10px;">
+        <div class="grid-3" style="margin-top:10px;">
           <div>
             <label for="vProp">Propulsion</label>
             <select id="vProp">
@@ -835,8 +988,12 @@
             </select>
           </div>
           <div>
-            <label for="vNotes">Dimensions / Notes (L x B x Hull Depth)</label>
-            <input id="vNotes" placeholder="e.g. 23' x 8.5' x 2' hull depth · Bay / Work boat" />
+            <label for="vCurrentHours">Current Engine Hours</label>
+            <input id="vCurrentHours" type="number" step="0.1" min="0" placeholder="e.g. 420.5" />
+          </div>
+          <div>
+            <label for="vNotes">Dimensions / Notes</label>
+            <input id="vNotes" placeholder="e.g. 23' x 8.5' x 2' hull depth" />
           </div>
         </div>
         <div class="row-actions">
@@ -845,13 +1002,60 @@
         <div id="vesselList"></div>
       </div>
 
+      <!-- Routine Vessel Check / Inspection Log -->
       <div class="card">
-        <h2>Vessel Maintenance Log <span class="pill pill-pro" style="vertical-align:middle;margin-left:6px;">Captain Pro</span></h2>
-        <p class="card-sub">Track upkeep per vessel for operational readiness. Separate from qualifying 46 CFR sea service.</p>
+        <h2>Routine Vessel Check / Inspection Log <span class="pill pill-pro" style="vertical-align:middle;margin-left:6px;">Captain Pro</span></h2>
+        <p class="card-sub">Log routine dockside or pre-departure vessel checks (bilge, batteries, shore power, fluids, safety gear, lines).</p>
+
+        <div id="inspLockedBox" class="lock-box hidden">
+          <p style="margin:0 0 8px;font-weight:600;">Routine Vessel Inspections & Maintenance Alerts are Captain Pro features.</p>
+          <a id="upgradeSquareBtn2" href="https://www.gulfcoastmarinertx.com" target="_blank" rel="noopener" class="btn btn-gold" style="text-decoration:none;">Upgrade to Captain Pro</a>
+        </div>
+
+        <div id="inspUnlockedBox">
+          <div class="grid-3">
+            <div>
+              <label for="iVessel">Vessel *</label>
+              <select id="iVessel"></select>
+            </div>
+            <div>
+              <label for="iDate">Check Date *</label>
+              <input id="iDate" type="date" />
+            </div>
+            <div>
+              <label for="iStatus">Overall Condition</label>
+              <select id="iStatus">
+                <option value="All Clear">All Clear / Ready</option>
+                <option value="Attention Needed">Attention Needed</option>
+              </select>
+            </div>
+          </div>
+          <div class="check-grid">
+            <label class="check-chip"><input type="checkbox" class="insp-chk" value="Bilge Dry / Pumps OK" checked /> Bilge & Pumps</label>
+            <label class="check-chip"><input type="checkbox" class="insp-chk" value="Batteries / Shore Power OK" checked /> Batteries / Power</label>
+            <label class="check-chip"><input type="checkbox" class="insp-chk" value="Fluids / Oil / Coolant OK" checked /> Fluids & Oil</label>
+            <label class="check-chip"><input type="checkbox" class="insp-chk" value="USCG Safety Gear OK" checked /> USCG Safety Gear</label>
+            <label class="check-chip"><input type="checkbox" class="insp-chk" value="Dock Lines / Fenders OK" checked /> Lines & Fenders</label>
+            <label class="check-chip"><input type="checkbox" class="insp-chk" value="Nav Lights / Electronics OK" checked /> Lights & Nav</label>
+          </div>
+          <div style="margin-top:10px;">
+            <label for="iNotes">Inspection Notes</label>
+            <input id="iNotes" placeholder="e.g. Voltage 12.8V, bilge dry, ran engines 15 mins at dock" />
+          </div>
+          <div class="row-actions">
+            <button id="addInspBtn" class="btn btn-primary">Save Vessel Check</button>
+          </div>
+          <div id="inspList"></div>
+        </div>
+      </div>
+
+      <!-- Mechanical Maintenance Log with Next-Service Due Notifications -->
+      <div class="card">
+        <h2>Vessel Maintenance & Service Alerts <span class="pill pill-pro" style="vertical-align:middle;margin-left:6px;">Captain Pro</span></h2>
+        <p class="card-sub">Log mechanical service and set a next-service due date or engine hour target for automatic reminders.</p>
 
         <div id="maintLockedBox" class="lock-box hidden">
-          <p style="margin:0 0 8px;font-weight:600;">Vessel Maintenance Log is a Captain Pro feature.</p>
-          <p class="muted" style="margin:0;">Switch to a Captain Pro account (or upgrade a tester slot in Reminders & Tools) to log per-vessel maintenance.</p>
+          <p style="margin:0;font-weight:600;">Vessel Maintenance Log is a Captain Pro feature.</p>
         </div>
 
         <div id="maintUnlockedBox">
@@ -876,13 +1080,21 @@
               <input id="mDate" type="date" />
             </div>
             <div>
-              <label for="mHours">Engine / Vessel Hours</label>
+              <label for="mHours">Current Engine Hours</label>
               <input id="mHours" type="number" step="0.1" min="0" placeholder="e.g. 420.5" />
             </div>
+            <div>
+              <label for="mNextDate">Next Service Due Date (Optional)</label>
+              <input id="mNextDate" type="date" />
+            </div>
+            <div>
+              <label for="mNextHours">Next Service Due Hours (Optional)</label>
+              <input id="mNextHours" type="number" step="0.1" min="0" placeholder="e.g. 520.5" />
+            </div>
           </div>
-          <div style="margin-top:12px;">
-            <label for="mNotes">Work Performed & Next Service Note</label>
-            <textarea id="mNotes" placeholder="Oil & filter change, lower unit lube, next service due in 100 hrs..."></textarea>
+          <div style="margin-top:10px;">
+            <label for="mNotes">Work Performed</label>
+            <textarea id="mNotes" placeholder="Oil & filter change, lower unit lube, water pump kit..."></textarea>
           </div>
           <div class="row-actions">
             <button id="addMaintBtn" class="btn btn-gold">Log Maintenance</button>
@@ -892,8 +1104,27 @@
       </div>
     </section>
 
-    <!-- TAB 5: REMINDERS & TOOLS -->
+    <!-- TAB 5: ACCOUNT, REMINDERS & TOOLS -->
     <section id="tab-tools" class="hidden">
+      <!-- Custom User PIN Management -->
+      <div class="card">
+        <h2>My Account PIN</h2>
+        <p class="card-sub">Set your personal 4 to 6-digit quick sign-in PIN for this account.</p>
+        <div class="grid-2">
+          <div>
+            <label for="newPinInput">New PIN (4–6 digits)</label>
+            <input id="newPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Enter new PIN" />
+          </div>
+          <div>
+            <label for="confirmPinInput">Confirm New PIN</label>
+            <input id="confirmPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Re-enter PIN" />
+          </div>
+        </div>
+        <div class="row-actions">
+          <button id="updateMyPinBtn" class="btn btn-primary">Update My PIN</button>
+        </div>
+      </div>
+
       <div class="card">
         <h2>Sea-Time Reminder Schedule</h2>
         <p class="card-sub">Choose how often you want a check-in prompt and export a recurring calendar reminder.</p>
@@ -947,7 +1178,7 @@
 
       <div id="adminPanel" class="card hidden">
         <h2>Manage Testers (Admin)</h2>
-        <p class="card-sub">Update tester names, 4-digit PINs, plan tiers, or billing status (Paid / Comped / Beta).</p>
+        <p class="card-sub">Update tester names, reset PINs, change plan tiers, or update billing status (Paid / Comped / Beta).</p>
         <div id="testerRows"></div>
         <div class="row-actions">
           <button id="saveTestersBtn" class="btn btn-primary">Save Tester Changes</button>
@@ -965,16 +1196,17 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    // PASTE YOUR SUPABASE CREDENTIALS HERE
+    // PASTE YOUR SUPABASE & SQUARE LINKS HERE
     const SUPABASE_URL = 'YOUR_SUPABASE_PROJECT_URL';
     const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const SQUARE_PRO_CHECKOUT_URL = 'https://www.gulfcoastmarinertx.com';
 
     const supabaseClient =
       window.supabase && SUPABASE_URL.startsWith('https://') && SUPABASE_ANON_KEY.startsWith('eyJ')
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
         : null;
 
-    const STORAGE_KEY = 'gcma_sea_service_logbook_v2';
+    const STORAGE_KEY = 'gcma_sea_service_logbook_v3';
 
     const UPGRADE_GOALS = {
       oupv_inland: { label: 'OUPV (Inland / Near Coastal)', targetDays: 360, targetGrt: 1 },
@@ -984,28 +1216,31 @@
       master_500: { label: 'Less Than 500-Ton Master', targetDays: 720, targetGrt: 250 }
     };
 
-    const HULL_LABELS = {
-      monohull: 'Monohull Power',
-      sail: 'Sail',
-      aux_sail: 'Auxiliary Sail',
-      catamaran: 'Catamaran'
+    const HULL_COEFFICIENTS = {
+      power: { label: 'Power / Ship-Shape Monohull', coeff: 0.67 },
+      sail: { label: 'Sailboat Monohull', coeff: 0.50 },
+      aux_sail: { label: 'Auxiliary Sail Monohull', coeff: 0.50 },
+      catamaran: { label: 'Catamaran / Twin-Hull', coeff: 0.58 },
+      barge: { label: 'Box / Barge / Scow Hull', coeff: 0.84 }
     };
 
     function getDefaultState() {
       return {
         accounts: [
-          { id: 'admin', name: 'Master Admin (Capt. James)', role: 'admin', pin: '1984', plan: 'pro', billingStatus: 'owner', targetLicense: 'master_100_nc' },
-          { id: 'tester1', name: 'James Helms', role: 'tester', pin: '1001', plan: 'pro', billingStatus: 'comped', targetLicense: 'oupv_nc' },
-          { id: 'tester2', name: 'Jacob Boatright', role: 'tester', pin: '1002', plan: 'pro', billingStatus: 'comped', targetLicense: 'master_100_nc' },
-          { id: 'tester3', name: 'James Chadwick', role: 'tester', pin: '1003', plan: 'basic', billingStatus: 'beta', targetLicense: 'oupv_inland' },
-          { id: 'tester4', name: 'Tester 4', role: 'tester', pin: '1004', plan: 'pro', billingStatus: 'beta', targetLicense: 'master_100_inland' },
-          { id: 'tester5', name: 'Tester 5', role: 'tester', pin: '1005', plan: 'basic', billingStatus: 'beta', targetLicense: 'renewal' }
+          { id: 'admin', name: 'Master Admin (Capt. James)', role: 'admin', pin: '1984', plan: 'pro', billingStatus: 'owner' },
+          { id: 'tester1', name: 'James Helms', role: 'tester', pin: '1001', plan: 'pro', billingStatus: 'comped' },
+          { id: 'tester2', name: 'Jacob Boatright', role: 'tester', pin: '1002', plan: 'pro', billingStatus: 'comped' },
+          { id: 'tester3', name: 'James Chadwick', role: 'tester', pin: '1003', plan: 'basic', billingStatus: 'beta' },
+          { id: 'tester4', name: 'Tester 4', role: 'tester', pin: '1004', plan: 'pro', billingStatus: 'beta' },
+          { id: 'tester5', name: 'Tester 5', role: 'tester', pin: '1005', plan: 'basic', billingStatus: 'beta' }
         ],
         currentAccountId: null,
         logsByAccount: {},
         vesselsByAccount: {},
         maintenanceByAccount: {},
+        inspectionsByAccount: {},
         certsByAccount: {},
+        attestByAccount: {},
         upgradePrefsByAccount: {},
         remindersByAccount: {}
       };
@@ -1013,7 +1248,7 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('gcma_sea_service_logbook_v2');
         if (!raw) return getDefaultState();
         const parsed = JSON.parse(raw);
         const def = getDefaultState();
@@ -1024,7 +1259,9 @@
           logsByAccount: parsed.logsByAccount || {},
           vesselsByAccount: parsed.vesselsByAccount || {},
           maintenanceByAccount: parsed.maintenanceByAccount || {},
+          inspectionsByAccount: parsed.inspectionsByAccount || {},
           certsByAccount: parsed.certsByAccount || {},
+          attestByAccount: parsed.attestByAccount || {},
           upgradePrefsByAccount: parsed.upgradePrefsByAccount || {},
           remindersByAccount: parsed.remindersByAccount || {}
         };
@@ -1046,7 +1283,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
     function currentAccount() {
@@ -1061,7 +1298,11 @@
       if (!state.logsByAccount[accId]) state.logsByAccount[accId] = [];
       if (!state.vesselsByAccount[accId]) state.vesselsByAccount[accId] = [];
       if (!state.maintenanceByAccount[accId]) state.maintenanceByAccount[accId] = [];
+      if (!state.inspectionsByAccount[accId]) state.inspectionsByAccount[accId] = [];
       if (!state.certsByAccount[accId]) state.certsByAccount[accId] = [];
+      if (!state.attestByAccount[accId]) {
+        state.attestByAccount[accId] = { role: 'Owner', name: '', contact: '' };
+      }
       if (!state.upgradePrefsByAccount[accId]) {
         state.upgradePrefsByAccount[accId] = { goalKey: 'master_100_nc', priorDays: 0 };
       }
@@ -1160,7 +1401,7 @@
       document.getElementById('tallyFleetDays').textContent = fleetDays;
 
       if (!rows.length) {
-        listEl.innerHTML = '<p class="muted">No tester check-ins synced yet. Once James or Jacob signs in, they will appear here automatically.</p>';
+        listEl.innerHTML = '<p class="muted">No tester check-ins synced yet. Once a tester signs in, they will appear here automatically.</p>';
         return;
       }
 
@@ -1217,16 +1458,50 @@
 
     document.getElementById('refreshRosterBtn').addEventListener('click', refreshAdminTally);
 
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const tab = btn.dataset.tab;
-        ['logbook', 'cg719s', 'protracker', 'vessels', 'tools'].forEach(t => {
-          document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
-        });
-        if (tab === 'cg719s') renderCg719s();
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      ['logbook', 'cg719s', 'protracker', 'vessels', 'tools'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
       });
+      if (tab === 'cg719s') renderCg719s();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('gotoMaintBtn').addEventListener('click', () => switchTab('vessels'));
+
+    document.getElementById('toggleEstimatorBtn').addEventListener('click', () => {
+      const d = document.getElementById('estimatorDrawer');
+      d.classList.toggle('hidden');
+      document.getElementById('toggleEstimatorBtn').textContent =
+        d.classList.contains('hidden') ? 'Open GRT Estimator' : 'Hide GRT Estimator';
+    });
+
+    document.getElementById('toggleCalibrateBtn').addEventListener('click', () => {
+      document.getElementById('pdfOffsetDrawer').classList.toggle('hidden');
+    });
+
+    document.getElementById('updateMyPinBtn').addEventListener('click', () => {
+      const acc = currentAccount();
+      if (!acc) return;
+      const p1 = document.getElementById('newPinInput').value.trim();
+      const p2 = document.getElementById('confirmPinInput').value.trim();
+      if (!/^\d{4,6}$/.test(p1)) {
+        showToast('PIN must be 4 to 6 numbers');
+        return;
+      }
+      if (p1 !== p2) {
+        showToast('PIN entries do not match');
+        return;
+      }
+      acc.pin = p1;
+      saveState();
+      document.getElementById('newPinInput').value = '';
+      document.getElementById('confirmPinInput').value = '';
+      renderAll();
+      showToast('Your personal PIN has been updated');
     });
 
     function updatePreview() {
@@ -1239,7 +1514,7 @@
         return;
       }
       const dayCredit = calcQualifyingDay(hrs);
-      box.textContent = `Preview: ${hrs.toFixed(1)} hrs underway on ${waters} waters · ${grt} GRT · Qualifying day credit: ${dayCredit} day (max 1 per calendar date).`;
+      box.textContent = `Preview: ${hrs.toFixed(1)} hrs underway on ${waters} waters · ${grt} GRT · Qualifying day credit: ${dayCredit} day (4+ hrs required, max 1 per calendar date).`;
     }
 
     ['grt', 'hoursUnderway', 'waters'].forEach(id => {
@@ -1248,11 +1523,11 @@
     });
 
     function calculateEstimatedGrt() {
-      const hullType = document.getElementById('tonHullType').value;
+      const hullKey = document.getElementById('tonHullType').value;
       const len = Number(document.getElementById('tonLength').value) || 0;
       const beam = Number(document.getElementById('tonBeam').value) || 0;
       const depth = Number(document.getElementById('tonDepth').value) || 0;
-      const cabinFactor = Number(document.getElementById('tonCabinFactor').value) || 1;
+      const hasDeckhouse = document.getElementById('tonDeckhouse').value === '1';
       const box = document.getElementById('tonResultBox');
 
       if (!(len > 0 && beam > 0 && depth > 0)) {
@@ -1261,19 +1536,20 @@
         return;
       }
 
-      const hullMultiplier = hullType === 'catamaran' ? 0.58 : 0.5;
-      const cubicVolume = len * beam * depth * hullMultiplier * cabinFactor;
-      const estGrt = Math.min(500, Math.max(1, Number((cubicVolume / 100).toFixed(1))));
+      const info = HULL_COEFFICIENTS[hullKey] || HULL_COEFFICIENTS.power;
+      const hullVol = len * beam * depth * info.coeff;
+      const deckhouseVol = hasDeckhouse ? hullVol * 0.15 : 0;
+      const estGrt = Math.min(500, Math.max(0.5, Number(((hullVol + deckhouseVol) / 100).toFixed(1))));
       lastEstimatedGrt = String(estGrt);
 
       box.innerHTML = `
-        <strong>Estimated Gross Tonnage: ${estGrt} GRT</strong><br>
-        <span class="muted">Based on ${len}' L × ${beam}' B × ${depth}' Hull Depth (${HULL_LABELS[hullType] || 'Monohull'}). Verify exact vessel documentation/measurement if tonnage is critical for a license upgrade.</span>
+        <strong>Estimated Simplified Tonnage: ${estGrt} GRT</strong><br>
+        <span class="muted">Formula: (${len}' L × ${beam}' B × ${depth}' Hull Depth × ${info.coeff} [${info.label}]) ÷ 100. Verify vessel documentation/admeasurement if tonnage is critical for an upgrade.</span>
       `;
     }
 
     document.getElementById('calcTonBtn').addEventListener('click', calculateEstimatedGrt);
-    ['tonHullType', 'tonLength', 'tonBeam', 'tonDepth', 'tonCabinFactor'].forEach(id => {
+    ['tonHullType', 'tonLength', 'tonBeam', 'tonDepth', 'tonDeckhouse'].forEach(id => {
       document.getElementById(id).addEventListener('input', calculateEstimatedGrt);
       document.getElementById(id).addEventListener('change', calculateEstimatedGrt);
     });
@@ -1284,15 +1560,15 @@
         showToast('Calculate a valid GRT first');
         return;
       }
-      const hullType = document.getElementById('tonHullType').value;
+      const hullKey = document.getElementById('tonHullType').value;
       const propEl = document.getElementById('propulsion');
       const vPropEl = document.getElementById('vProp');
-      if (hullType === 'sail') {
-        if (propEl) propEl.value = 'Sail';
-        if (vPropEl) vPropEl.value = 'Sail';
-      } else if (hullType === 'aux_sail') {
-        if (propEl) propEl.value = 'Auxiliary Sail';
-        if (vPropEl) vPropEl.value = 'Auxiliary Sail';
+      if (hullKey === 'sail') {
+        propEl.value = 'Sail';
+        vPropEl.value = 'Sail';
+      } else if (hullKey === 'aux_sail') {
+        propEl.value = 'Auxiliary Sail';
+        vPropEl.value = 'Auxiliary Sail';
       }
       document.getElementById('grt').value = lastEstimatedGrt;
       document.getElementById('vGrt').value = lastEstimatedGrt;
@@ -1305,6 +1581,8 @@
       document.getElementById('proTrackerLockedBox').classList.toggle('hidden', pro);
       document.getElementById('proTrackerUnlockedBox').classList.toggle('hidden', !pro);
       document.getElementById('certCard').classList.toggle('hidden', !pro);
+      document.getElementById('upgradeSquareBtn1').href = SQUARE_PRO_CHECKOUT_URL;
+      document.getElementById('upgradeSquareBtn2').href = SQUARE_PRO_CHECKOUT_URL;
       if (!pro) return;
 
       const pref = state.upgradePrefsByAccount[acc.id];
@@ -1417,13 +1695,9 @@
       renderProTrackers(acc);
     };
 
-    function renderCg719s() {
-      const acc = currentAccount();
-      if (!acc) return;
+    function getCg719sSummary(acc) {
       const logs = state.logsByAccount[acc.id] || [];
       const sel = document.getElementById('cgVesselSelect');
-      const out = document.getElementById('cg719sOutput');
-
       const vesselMap = new Map();
       logs.forEach(l => {
         const key = `${l.vesselName.trim().toLowerCase()}|${l.officialNumber.trim().toLowerCase()}`;
@@ -1439,20 +1713,9 @@
       });
 
       const vesselOptions = Array.from(vesselMap.values());
-      const prevVal = sel.value;
+      if (!vesselOptions.length) return null;
 
-      if (!vesselOptions.length) {
-        sel.innerHTML = '<option value="">No logged trips yet</option>';
-        out.innerHTML = '<p class="muted">Log at least one sea service entry in the Logbook tab to populate your CG-719S worksheet.</p>';
-        return;
-      }
-
-      sel.innerHTML = vesselOptions
-        .map(v => `<option value="${v.key}">${v.vesselName} (${v.officialNumber} · ${v.grt} GRT)</option>`)
-        .join('');
-      if (prevVal && vesselMap.has(prevVal)) sel.value = prevVal;
-
-      const selectedKey = sel.value || vesselOptions[0].key;
+      const selectedKey = sel.value && vesselMap.has(sel.value) ? sel.value : vesselOptions[0].key;
       const selectedVessel = vesselMap.get(selectedKey);
       const vLogs = logs.filter(
         l => `${l.vesselName.trim().toLowerCase()}|${l.officialNumber.trim().toLowerCase()}` === selectedKey
@@ -1468,42 +1731,83 @@
         if (l.routeNotes) routesSet.add(l.routeNotes.trim());
         if (l.capacity) capacitiesSet.add(l.capacity);
         if (calcQualifyingDay(l.hoursUnderway) === 1 && l.tripDate) {
-          if (!byDate.has(l.tripDate)) {
+          const cur = byDate.get(l.tripDate);
+          if (!cur) {
             byDate.set(l.tripDate, l.waters);
           } else if (l.waters === 'Seaward') {
             byDate.set(l.tripDate, 'Seaward');
+          } else if (l.waters === 'Great Lakes' && cur !== 'Seaward') {
+            byDate.set(l.tripDate, 'Great Lakes');
           }
         }
       });
 
       let shorewardTotal = 0;
       let seawardTotal = 0;
+      let greatLakesTotal = 0;
       const yearMonthCounts = {};
 
       byDate.forEach((waters, dateStr) => {
         if (waters === 'Seaward') seawardTotal++;
+        else if (waters === 'Great Lakes') greatLakesTotal++;
         else shorewardTotal++;
+
         const [yr, mo] = dateStr.split('-');
         const mIdx = Number(mo) - 1;
         if (!yearMonthCounts[yr]) yearMonthCounts[yr] = Array(12).fill(0);
         yearMonthCounts[yr][mIdx]++;
       });
 
-      const totalQualDays = byDate.size;
-      const avgHours = vLogs.length ? (sumHours / vLogs.length).toFixed(1) : '0.0';
-      const applicantName = document.getElementById('cgApplicantName').value.trim() || acc.name;
-      const refNum = document.getElementById('cgRefNum').value.trim() || '—';
+      return {
+        vesselOptions,
+        selectedVessel,
+        totalQualDays: byDate.size,
+        avgHours: vLogs.length ? (sumHours / vLogs.length).toFixed(1) : '0.0',
+        shorewardTotal,
+        seawardTotal,
+        greatLakesTotal,
+        yearMonthCounts,
+        routes: Array.from(routesSet).join('; ') || '—',
+        capacities: Array.from(capacitiesSet).join(', ') || '—',
+        applicantName: document.getElementById('cgApplicantName').value.trim() || acc.name,
+        refNum: document.getElementById('cgRefNum').value.trim() || '—',
+        attestRole: document.getElementById('cgAttestRole').value,
+        attestName: document.getElementById('cgAttestName').value.trim() || '____________________________',
+        attestContact: document.getElementById('cgAttestContact').value.trim() || '______________________'
+      };
+    }
 
+    function renderCg719s() {
+      const acc = currentAccount();
+      if (!acc) return;
+      const sel = document.getElementById('cgVesselSelect');
+      const out = document.getElementById('cg719sOutput');
+      const prevVal = sel.value;
+
+      const summary = getCg719sSummary(acc);
+      if (!summary) {
+        sel.innerHTML = '<option value="">No logged trips yet</option>';
+        out.innerHTML = '<p class="muted">Log at least one sea service entry in the Logbook tab to populate your CG-719S worksheet.</p>';
+        return;
+      }
+
+      sel.innerHTML = summary.vesselOptions
+        .map(v => `<option value="${v.key}">${v.vesselName} (${v.officialNumber} · ${v.grt} GRT)</option>`)
+        .join('');
+      if (prevVal && summary.vesselOptions.some(v => v.key === prevVal)) sel.value = prevVal;
+
+      const s = getCg719sSummary(acc);
+      const over200 = Number(s.selectedVessel.grt) >= 200;
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const years = Object.keys(yearMonthCounts).sort();
+      const years = Object.keys(s.yearMonthCounts).sort();
 
       const yearRowsHtml = years.length
         ? years.map(yr => {
-            const rowTotal = yearMonthCounts[yr].reduce((a, b) => a + b, 0);
+            const rowTotal = s.yearMonthCounts[yr].reduce((a, b) => a + b, 0);
             return `
               <tr>
                 <td><strong>${yr}</strong></td>
-                ${yearMonthCounts[yr].map(c => `<td>${c || ''}</td>`).join('')}
+                ${s.yearMonthCounts[yr].map(c => `<td>${c || ''}</td>`).join('')}
                 <td><strong>${rowTotal}</strong></td>
               </tr>
             `;
@@ -1514,25 +1818,27 @@
         <div class="cg-header">
           <div>
             <strong style="font-size:15px;">DEPARTMENT OF HOMELAND SECURITY · U.S. COAST GUARD</strong><br>
-            <span class="muted">SMALL VESSEL SEA SERVICE FORM (OPTIONAL CG-719S) — SECTION I & II SUMMARY</span>
+            <span class="muted">SMALL VESSEL SEA SERVICE FORM (OPTIONAL CG-719S) — SECTION I, II & III SUMMARY</span>
           </div>
           <div style="text-align:right;">
-            <span class="pill pill-pro">Under 200 GRT</span>
+            <span class="pill ${over200 ? 'pill-warn' : 'pill-pro'}">${over200 ? '200+ GRT (Use Service Letter)' : 'Under 200 GRT'}</span>
           </div>
         </div>
 
+        ${over200 ? `<div class="banner" style="margin-bottom:10px;"><span>Note: Vessel is ${s.selectedVessel.grt} GRT. Form CG-719S is for vessels under 200 GRT; vessels 200 GRT and over require signed company/master service letters or discharge records.</span></div>` : ''}
+
         <div class="grid-2" style="font-size:13px;">
           <div>
-            <strong>Applicant Name:</strong> ${applicantName}<br>
-            <strong>Reference Number:</strong> ${refNum}<br>
-            <strong>Vessel Name:</strong> ${selectedVessel.vesselName}<br>
-            <strong>Official / State No.:</strong> ${selectedVessel.officialNumber}
+            <strong>Applicant Name:</strong> ${s.applicantName}<br>
+            <strong>Reference Number:</strong> ${s.refNum}<br>
+            <strong>Vessel Name:</strong> ${s.selectedVessel.vesselName}<br>
+            <strong>Official / State No.:</strong> ${s.selectedVessel.officialNumber}
           </div>
           <div>
-            <strong>Vessel Gross Tons (GRT):</strong> ${selectedVessel.grt}<br>
-            <strong>Propulsion:</strong> ${selectedVessel.propulsion}<br>
-            <strong>Served As (Capacity):</strong> ${Array.from(capacitiesSet).join(', ') || '—'}<br>
-            <strong>Body(ies) of Water:</strong> ${Array.from(routesSet).join('; ') || '—'}
+            <strong>Vessel Gross Tons (GRT):</strong> ${s.selectedVessel.grt}<br>
+            <strong>Propulsion:</strong> ${s.selectedVessel.propulsion}<br>
+            <strong>Served As (Capacity):</strong> ${s.capacities}<br>
+            <strong>Body(ies) of Water:</strong> ${s.routes}
           </div>
         </div>
 
@@ -1553,25 +1859,185 @@
 
         <div class="grid-2" style="margin-top:14px;font-size:13px;">
           <div>
-            <strong>Average Hours Underway (per day):</strong> ${avgHours} hrs<br>
-            <strong>Total Number of Days Served on This Vessel:</strong> ${totalQualDays}
+            <strong>Average Hours Underway (per day):</strong> ${s.avgHours} hrs<br>
+            <strong>Total Number of Days Served on This Vessel:</strong> ${s.totalQualDays}
           </div>
           <div>
-            <strong>Shoreward of Boundary Line (46 CFR Part 7):</strong> ${shorewardTotal} days<br>
-            <strong>Seaward of Boundary Line (46 CFR Part 7):</strong> ${seawardTotal} days
+            <strong>Great Lakes:</strong> ${s.greatLakesTotal} days<br>
+            <strong>Shoreward of Boundary Line (46 CFR Part 7):</strong> ${s.shorewardTotal} days<br>
+            <strong>Seaward of Boundary Line (46 CFR Part 7):</strong> ${s.seawardTotal} days
           </div>
         </div>
 
-        <p class="muted" style="margin-top:12px;margin-bottom:0;">
-          Note: Complete one CG-719S per vessel (up to 5 years per form). Ensure Section III attestation is signed by the vessel owner, operator, or master (or attach proof of ownership if self-certifying per 46 CFR 10.232).
-        </p>
+        <div class="attest-box">
+          <strong>Section III — Attestation (${s.attestRole})</strong><br>
+          <span class="muted">I certify that the above information is true and correct to the best of my knowledge and belief (46 CFR 10.232).</span>
+          <div class="grid-3" style="margin-top:8px;">
+            <div>
+              <strong>Printed Name & Title:</strong><br>${s.attestName} (${s.attestRole})
+            </div>
+            <div>
+              <strong>Contact Phone / Email:</strong><br>${s.attestContact}
+            </div>
+            <div>
+              <strong>Signature & Date:</strong>
+              <div class="sig-line"></div>
+            </div>
+          </div>
+        </div>
       `;
     }
 
-    document.getElementById('cgVesselSelect').addEventListener('change', renderCg719s);
-    document.getElementById('cgApplicantName').addEventListener('input', renderCg719s);
-    document.getElementById('cgRefNum').addEventListener('input', renderCg719s);
+    ['cgVesselSelect', 'cgApplicantName', 'cgRefNum', 'cgAttestRole', 'cgAttestName', 'cgAttestContact'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        const acc = currentAccount();
+        if (acc) {
+          ensureAccountBuckets(acc.id);
+          state.attestByAccount[acc.id] = {
+            role: document.getElementById('cgAttestRole').value,
+            name: document.getElementById('cgAttestName').value,
+            contact: document.getElementById('cgAttestContact').value
+          };
+          saveState();
+        }
+        renderCg719s();
+      });
+      document.getElementById(id).addEventListener('change', renderCg719s);
+    });
+
     document.getElementById('printCg719sBtn').addEventListener('click', () => window.print());
+
+    document.getElementById('stampOfficialPdfBtn').addEventListener('click', () => {
+      if (!window.PDFLib) {
+        showToast('PDF library still loading—check connection and try again');
+        return;
+      }
+      document.getElementById('blankCgPdfInput').click();
+    });
+
+    document.getElementById('blankCgPdfInput').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const acc = currentAccount();
+      const s = getCg719sSummary(acc);
+      if (!s) {
+        showToast('Log at least one trip first');
+        return;
+      }
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+        const page = pdfDoc.getPages()[0];
+        const font = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+        const ox = Number(document.getElementById('pdfOffsetX').value) || 0;
+        const oy = Number(document.getElementById('pdfOffsetY').value) || 0;
+
+        const draw = (txt, x, y, size = 9) => {
+          page.drawText(String(txt || ''), { x: x + ox, y: y + oy, size, font });
+        };
+
+        const form = pdfDoc.getForm();
+        const fields = form.getFields();
+        if (fields.length > 0) {
+          fields.forEach(f => {
+            const fname = f.getName().toLowerCase();
+            try {
+              if (fname.includes('name') && !fname.includes('vessel') && !fname.includes('owner')) f.setText(s.applicantName);
+              else if (fname.includes('reference') || fname.includes('ref')) f.setText(s.refNum === '—' ? '' : s.refNum);
+              else if (fname.includes('vessel')) f.setText(s.selectedVessel.vesselName);
+              else if (fname.includes('official') || fname.includes('state')) f.setText(s.selectedVessel.officialNumber);
+              else if (fname.includes('ton') || fname.includes('grt')) f.setText(String(s.selectedVessel.grt));
+              else if (fname.includes('propul')) f.setText(s.selectedVessel.propulsion);
+              else if (fname.includes('capacit') || fname.includes('served')) f.setText(s.capacities);
+              else if (fname.includes('water') || fname.includes('body')) f.setText(s.routes);
+              else if (fname.includes('shore')) f.setText(String(s.shorewardTotal));
+              else if (fname.includes('seaward')) f.setText(String(s.seawardTotal));
+              else if (fname.includes('great')) f.setText(String(s.greatLakesTotal));
+              else if (fname.includes('average') || fname.includes('avg')) f.setText(String(s.avgHours));
+              else if (fname.includes('total') && fname.includes('day')) f.setText(String(s.totalQualDays));
+            } catch (_) {}
+          });
+        } else {
+          draw(s.applicantName, 55, 655, 9);
+          draw(s.refNum === '—' ? '' : s.refNum, 430, 655, 9);
+          draw(s.selectedVessel.vesselName, 55, 622, 9);
+          draw(s.selectedVessel.officialNumber, 315, 622, 9);
+          draw(s.selectedVessel.grt, 455, 622, 9);
+          draw(s.selectedVessel.propulsion, 515, 622, 9);
+          draw(s.capacities, 55, 588, 9);
+          draw(s.routes, 240, 588, 8);
+
+          const years = Object.keys(s.yearMonthCounts).sort().slice(0, 5);
+          years.forEach((yr, rIdx) => {
+            const rowY = 515 - rIdx * 18;
+            draw(yr, 55, rowY, 9);
+            s.yearMonthCounts[yr].forEach((cnt, mIdx) => {
+              if (cnt > 0) draw(cnt, 108 + mIdx * 34, rowY, 9);
+            });
+            const rTot = s.yearMonthCounts[yr].reduce((a, b) => a + b, 0);
+            draw(rTot, 520, rowY, 9);
+          });
+
+          draw(s.avgHours, 215, 405, 9);
+          draw(s.totalQualDays, 480, 405, 9);
+          draw(s.greatLakesTotal, 215, 382, 9);
+          draw(s.shorewardTotal, 365, 382, 9);
+          draw(s.seawardTotal, 515, 382, 9);
+        }
+
+        const pdfBytes = await pdfDoc.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `CG-719S-${s.selectedVessel.vesselName.replace(/[^a-z0-9]/gi, '_')}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Filled CG-719S PDF downloaded');
+      } catch (err) {
+        showToast('Could not process PDF: ' + err.message);
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    function getMaintenanceStatus(m, vessels) {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const matchedVessel = vessels.find(v => `${v.name} (${v.officialNumber})` === m.vesselLabel);
+      const currentHrs = matchedVessel ? Number(matchedVessel.currentHours) || 0 : 0;
+
+      let stateLevel = 'ok';
+      let label = 'Current';
+
+      if (m.nextDate) {
+        const dueD = new Date(m.nextDate + 'T00:00:00');
+        const diffDays = Math.ceil((dueD - now) / (1000 * 60 * 60 * 24));
+        if (diffDays < 0) {
+          stateLevel = 'danger';
+          label = `Overdue (${Math.abs(diffDays)}d)`;
+        } else if (diffDays <= 14) {
+          stateLevel = 'warn';
+          label = `Due in ${diffDays}d`;
+        } else {
+          label = `Due ${m.nextDate}`;
+        }
+      }
+
+      if (m.nextHours && Number(m.nextHours) > 0 && currentHrs > 0) {
+        const hrsLeft = Number(m.nextHours) - currentHrs;
+        if (hrsLeft <= 0) {
+          stateLevel = 'danger';
+          label = `Overdue (${Math.abs(hrsLeft).toFixed(1)} hrs)`;
+        } else if (hrsLeft <= 15 && stateLevel !== 'danger') {
+          stateLevel = 'warn';
+          label = `Due in ${hrsLeft.toFixed(1)} hrs`;
+        }
+      }
+
+      return { stateLevel, label };
+    }
 
     function renderAll() {
       const acc = currentAccount();
@@ -1594,10 +2060,17 @@
       const today = new Date().toISOString().slice(0, 10);
       if (!document.getElementById('tripDate').value) document.getElementById('tripDate').value = today;
       if (!document.getElementById('mDate').value) document.getElementById('mDate').value = today;
+      if (!document.getElementById('iDate').value) document.getElementById('iDate').value = today;
+
+      const att = state.attestByAccount[acc.id];
+      document.getElementById('cgAttestRole').value = att.role || 'Owner';
+      document.getElementById('cgAttestName').value = att.name || '';
+      document.getElementById('cgAttestContact').value = att.contact || '';
 
       const logs = state.logsByAccount[acc.id];
       const vessels = state.vesselsByAccount[acc.id];
       const maint = state.maintenanceByAccount[acc.id];
+      const inspections = state.inspectionsByAccount[acc.id];
       const rem = state.remindersByAccount[acc.id];
 
       const qualDates = new Set();
@@ -1605,13 +2078,25 @@
       const shoreDates = new Set();
       let totalHours = 0;
 
+      const capStats = {
+        'Master': { dates: new Set(), hrs: 0 },
+        'Mate / Officer in Charge': { dates: new Set(), hrs: 0 },
+        'Operator (OUPV)': { dates: new Set(), hrs: 0 },
+        'Deckhand / Crew': { dates: new Set(), hrs: 0 }
+      };
+
       logs.forEach(entry => {
-        totalHours += Number(entry.hoursUnderway) || 0;
-        if (calcQualifyingDay(entry.hoursUnderway) === 1 && entry.tripDate) {
+        const h = Number(entry.hoursUnderway) || 0;
+        totalHours += h;
+        const isQual = calcQualifyingDay(h) === 1 && entry.tripDate;
+        if (isQual) {
           qualDates.add(entry.tripDate);
           if (entry.waters === 'Seaward') seaDates.add(entry.tripDate);
           else shoreDates.add(entry.tripDate);
         }
+        const cKey = capStats[entry.capacity] ? entry.capacity : 'Deckhand / Crew';
+        capStats[cKey].hrs += h;
+        if (isQual) capStats[cKey].dates.add(entry.tripDate);
       });
 
       document.getElementById('kpiQualDays').textContent = qualDates.size;
@@ -1620,14 +2105,21 @@
       document.getElementById('kpiHours').textContent = totalHours.toFixed(1);
       document.getElementById('kpiTripCount').textContent = `${logs.length} logged ${logs.length === 1 ? 'entry' : 'entries'}`;
 
+      document.getElementById('capMaster').textContent = `${capStats['Master'].dates.size}d · ${capStats['Master'].hrs.toFixed(1)}h`;
+      document.getElementById('capMate').textContent = `${capStats['Mate / Officer in Charge'].dates.size}d · ${capStats['Mate / Officer in Charge'].hrs.toFixed(1)}h`;
+      document.getElementById('capOupv').textContent = `${capStats['Operator (OUPV)'].dates.size}d · ${capStats['Operator (OUPV)'].hrs.toFixed(1)}h`;
+      document.getElementById('capDeck').textContent = `${capStats['Deckhand / Crew'].dates.size}d · ${capStats['Deckhand / Crew'].hrs.toFixed(1)}h`;
+
       const quickSel = document.getElementById('quickVessel');
       quickSel.innerHTML = '<option value="">-- Select a saved vessel --</option>' +
         vessels.map((v, i) => `<option value="${i}">${v.name} (${v.officialNumber} · ${v.grt} GRT)</option>`).join('');
 
-      const mVesselSel = document.getElementById('mVessel');
-      mVesselSel.innerHTML = vessels.length
+      const vesselOptsHtml = vessels.length
         ? vessels.map((v, i) => `<option value="${i}">${v.name} (${v.officialNumber})</option>`).join('')
         : '<option value="">Add a saved vessel first</option>';
+
+      document.getElementById('mVessel').innerHTML = vesselOptsHtml;
+      document.getElementById('iVessel').innerHTML = vesselOptsHtml;
 
       const logList = document.getElementById('logList');
       logList.innerHTML = !logs.length
@@ -1649,27 +2141,59 @@
           <div class="list-item">
             <div>
               <strong>${v.name}</strong> · ${v.officialNumber}<br>
-              <span class="muted">${v.grt} GRT · ${v.propulsion}${v.notes ? ' · ' + v.notes : ''}</span>
+              <span class="muted">${v.grt} GRT · ${v.propulsion}${v.currentHours ? ' · ' + v.currentHours + ' eng hrs' : ''}${v.notes ? ' · ' + v.notes : ''}</span>
             </div>
             <button class="btn btn-sm btn-danger" onclick="deleteVessel(${idx})">Remove</button>
           </div>
         `).join('');
 
+      document.getElementById('inspLockedBox').classList.toggle('hidden', pro);
+      document.getElementById('inspUnlockedBox').classList.toggle('hidden', !pro);
       document.getElementById('maintLockedBox').classList.toggle('hidden', pro);
       document.getElementById('maintUnlockedBox').classList.toggle('hidden', !pro);
 
+      const inspList = document.getElementById('inspList');
+      inspList.innerHTML = !inspections.length
+        ? '<p class="muted">No routine vessel checks logged yet.</p>'
+        : inspections.slice().reverse().map(ins => `
+          <div class="list-item">
+            <div>
+              <strong>${ins.date}</strong> · ${ins.vesselLabel}
+              <span class="pill ${ins.status === 'All Clear' ? 'pill-live' : 'pill-warn'}" style="margin-left:6px;">${ins.status}</span><br>
+              <span class="muted">${(ins.checks || []).join(' · ')}${ins.notes ? ' — ' + ins.notes : ''}</span>
+            </div>
+            <button class="btn btn-sm btn-danger" onclick="deleteInsp('${ins.id}')">Delete</button>
+          </div>
+        `).join('');
+
+      let dueAlertsCount = 0;
       const maintList = document.getElementById('maintList');
       maintList.innerHTML = !maint.length
         ? '<p class="muted">No maintenance records logged yet.</p>'
-        : maint.slice().reverse().map(m => `
-          <div class="list-item">
-            <div>
-              <strong>${m.date}</strong> · ${m.vesselLabel} — ${m.category}<br>
-              <span class="muted">${m.hours ? m.hours + ' hrs · ' : ''}${m.notes || 'Service completed'}</span>
+        : maint.slice().reverse().map(m => {
+          const st = getMaintenanceStatus(m, vessels);
+          if (st.stateLevel === 'danger' || st.stateLevel === 'warn') dueAlertsCount++;
+          const pillCls = st.stateLevel === 'danger' ? 'pill-danger' : st.stateLevel === 'warn' ? 'pill-warn' : 'pill-live';
+          return `
+            <div class="list-item">
+              <div>
+                <strong>${m.date}</strong> · ${m.vesselLabel} — ${m.category}
+                <span class="pill ${pillCls}" style="margin-left:6px;">${st.label}</span><br>
+                <span class="muted">${m.hours ? 'Logged at ' + m.hours + ' hrs · ' : ''}${m.nextHours ? 'Next due at ' + m.nextHours + ' hrs · ' : ''}${m.notes || 'Service completed'}</span>
+              </div>
+              <button class="btn btn-sm btn-danger" onclick="deleteMaint('${m.id}')">Delete</button>
             </div>
-            <button class="btn btn-sm btn-danger" onclick="deleteMaint('${m.id}')">Delete</button>
-          </div>
-        `).join('');
+          `;
+        }).join('');
+
+      const maintBanner = document.getElementById('maintAlertBanner');
+      if (pro && dueAlertsCount > 0) {
+        document.getElementById('maintAlertText').textContent =
+          `Vessel Service Alert: ${dueAlertsCount} maintenance ${dueAlertsCount === 1 ? 'item is' : 'items are'} due soon or overdue.`;
+        maintBanner.classList.remove('hidden');
+      } else {
+        maintBanner.classList.add('hidden');
+      }
 
       document.getElementById('remFreq').value = rem.freq || 'off';
       document.getElementById('remDayWeek').value = rem.dayOfWeek ?? 0;
@@ -1691,7 +2215,7 @@
                 <input data-t-id="${t.id}" data-field="name" value="${t.name}" />
               </div>
               <div>
-                <label>PIN</label>
+                <label>Reset PIN</label>
                 <input data-t-id="${t.id}" data-field="pin" value="${t.pin}" maxlength="6" />
               </div>
               <div>
@@ -1815,7 +2339,7 @@
       updatePreview();
     });
 
-    function saveVesselFromInputs(name, officialNumber, grt, propulsion, notes) {
+    function saveVesselFromInputs(name, officialNumber, grt, propulsion, currentHours, notes) {
       const acc = currentAccount();
       ensureAccountBuckets(acc.id);
       if (!name || !officialNumber || !(Number(grt) > 0)) {
@@ -1827,6 +2351,7 @@
         officialNumber: officialNumber.trim(),
         grt: Number(grt),
         propulsion: propulsion || 'Motor',
+        currentHours: Number(currentHours) || 0,
         notes: (notes || '').trim()
       });
       saveState();
@@ -1841,6 +2366,7 @@
         document.getElementById('officialNumber').value,
         document.getElementById('grt').value,
         document.getElementById('propulsion').value,
+        0,
         document.getElementById('routeNotes').value
       );
     });
@@ -1851,10 +2377,11 @@
         document.getElementById('vDoc').value,
         document.getElementById('vGrt').value,
         document.getElementById('vProp').value,
+        document.getElementById('vCurrentHours').value,
         document.getElementById('vNotes').value
       );
       if (ok) {
-        ['vName', 'vDoc', 'vGrt', 'vNotes'].forEach(id => (document.getElementById(id).value = ''));
+        ['vName', 'vDoc', 'vGrt', 'vCurrentHours', 'vNotes'].forEach(id => (document.getElementById(id).value = ''));
       }
     });
 
@@ -1883,6 +2410,14 @@
         return;
       }
 
+      const existingSameDate = state.logsByAccount[acc.id].filter(l => l.tripDate === tripDate);
+      if (existingSameDate.length > 0) {
+        const proceed = confirm(
+          `Duplicate Date Notice: You already have ${existingSameDate.length} entry logged for ${tripDate}. Per 46 CFR 10.232, the USCG credits a maximum of 1 sea day per calendar date.\n\nSave this additional entry anyway?`
+        );
+        if (!proceed) return;
+      }
+
       state.logsByAccount[acc.id].push({
         id: 'log_' + Date.now(),
         vesselName,
@@ -1895,6 +2430,14 @@
         capacity,
         routeNotes
       });
+
+      const matchedV = state.vesselsByAccount[acc.id].find(
+        v => v.name.toLowerCase() === vesselName.toLowerCase() && v.officialNumber.toLowerCase() === officialNumber.toLowerCase()
+      );
+      if (matchedV) {
+        matchedV.currentHours = Number(((Number(matchedV.currentHours) || 0) + hoursUnderway).toFixed(1));
+      }
+
       saveState();
       renderAll();
       showToast('Sea service entry saved');
@@ -1919,6 +2462,46 @@
       updatePreview();
     });
 
+    document.getElementById('addInspBtn').addEventListener('click', () => {
+      const acc = currentAccount();
+      if (!isPro(acc)) return;
+      ensureAccountBuckets(acc.id);
+      const vessels = state.vesselsByAccount[acc.id];
+      const vIdx = Number(document.getElementById('iVessel').value);
+      const v = vessels[vIdx];
+      if (!v) {
+        showToast('Add a vessel first');
+        return;
+      }
+      const date = document.getElementById('iDate').value;
+      const status = document.getElementById('iStatus').value;
+      const notes = document.getElementById('iNotes').value.trim();
+      const checks = Array.from(document.querySelectorAll('.insp-chk:checked')).map(c => c.value);
+      if (!date) {
+        showToast('Select a check date');
+        return;
+      }
+      state.inspectionsByAccount[acc.id].push({
+        id: 'insp_' + Date.now(),
+        vesselLabel: `${v.name} (${v.officialNumber})`,
+        date,
+        status,
+        checks,
+        notes
+      });
+      document.getElementById('iNotes').value = '';
+      saveState();
+      renderAll();
+      showToast('Vessel check saved');
+    });
+
+    window.deleteInsp = id => {
+      const acc = currentAccount();
+      state.inspectionsByAccount[acc.id] = (state.inspectionsByAccount[acc.id] || []).filter(i => i.id !== id);
+      saveState();
+      renderAll();
+    };
+
     document.getElementById('addMaintBtn').addEventListener('click', () => {
       const acc = currentAccount();
       if (!isPro(acc)) return;
@@ -1933,10 +2516,15 @@
       const date = document.getElementById('mDate').value;
       const category = document.getElementById('mCategory').value;
       const hours = document.getElementById('mHours').value;
+      const nextDate = document.getElementById('mNextDate').value;
+      const nextHours = document.getElementById('mNextHours').value;
       const notes = document.getElementById('mNotes').value.trim();
       if (!date) {
         showToast('Select a service date');
         return;
+      }
+      if (hours && Number(hours) > 0) {
+        v.currentHours = Number(hours);
       }
       state.maintenanceByAccount[acc.id].push({
         id: 'm_' + Date.now(),
@@ -1944,10 +2532,11 @@
         date,
         category,
         hours,
+        nextDate,
+        nextHours,
         notes
       });
-      document.getElementById('mHours').value = '';
-      document.getElementById('mNotes').value = '';
+      ['mHours', 'mNextDate', 'mNextHours', 'mNotes'].forEach(id => (document.getElementById(id).value = ''));
       saveState();
       renderAll();
       showToast('Maintenance entry saved');

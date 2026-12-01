@@ -578,7 +578,6 @@
   </nav>
 
   <main class="container">
-    <!-- ACCOUNT / SIGN-IN BAR -->
     <section class="auth-box no-print" aria-label="Account Sign In">
       <div class="auth-top-row">
         <div>
@@ -599,11 +598,10 @@
         <button type="button" class="btn btn-outline" onclick="signInWithMagicLink()">Send Magic Link</button>
       </div>
       <div id="authHelperMessage" style="margin-top:8px; font-size:0.82rem; color:var(--slate-500);">
-        Paste your Supabase anon key into <code>SUPABASE_ANON_KEY</code> in <code>index.html</code> to enable real sign-in and cloud sync.
+        Sign in or create an account with your email and password to sync your logbook to Supabase.
       </div>
     </section>
 
-    <!-- TAB 1: LOGBOOK -->
     <section id="tab-logbook" class="tab-panel active">
       <div class="kpi-grid">
         <div class="kpi-card">
@@ -731,7 +729,6 @@
       </div>
     </section>
 
-    <!-- TAB 2: VESSELS -->
     <section id="tab-vessels" class="tab-panel">
       <div class="grid-2">
         <div class="card">
@@ -794,7 +791,6 @@
       </div>
     </section>
 
-    <!-- TAB 3: CREDENTIALS & ALERTS -->
     <section id="tab-credentials" class="tab-panel">
       <div class="grid-2">
         <div class="card">
@@ -832,7 +828,6 @@
       </div>
     </section>
 
-    <!-- TAB 4: PLANS & BILLING -->
     <section id="tab-plans" class="tab-panel">
       <div class="card">
         <h2>GCMA Sea Service Logbook Subscriptions</h2>
@@ -844,7 +839,6 @@
         </div>
 
         <div class="pricing-grid">
-          <!-- 1. Captain Pro Annual ($69/yr) -->
           <div class="price-card featured">
             <div>
               <span class="tier-tag">Recommended &bull; Best Value</span>
@@ -864,7 +858,6 @@
             </a>
           </div>
 
-          <!-- 2. Base Annual ($39/yr) -->
           <div class="price-card">
             <div>
               <span class="tier-tag">Annual Plan</span>
@@ -883,7 +876,6 @@
             </a>
           </div>
 
-          <!-- 3. Captain Pro Monthly ($7/mo) -->
           <div class="price-card">
             <div>
               <span class="tier-tag">Monthly Pro</span>
@@ -903,7 +895,6 @@
             </a>
           </div>
 
-          <!-- 4. Base Monthly ($4/mo) -->
           <div class="price-card">
             <div>
               <span class="tier-tag">Monthly Base</span>
@@ -938,8 +929,7 @@
 
   <script>
     const SUPABASE_URL = "https://lxzasdvrgiuhcljfvtcf.supabase.co";
-    // Replace the placeholder below with your real Supabase anon / publishable key from Project Settings -> API Keys
-    const SUPABASE_ANON_KEY = "REPLACE_WITH_YOUR_REAL_SUPABASE_ANON_KEY";
+    const SUPABASE_ANON_KEY = "sb_publishable_AC2kc-C9_o0dyDTF8j5sfw_sZaOBpPy";
 
     const STORAGE_KEY = "gcma_sea_service_logbook_v1";
 

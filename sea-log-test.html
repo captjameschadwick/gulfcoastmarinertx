@@ -166,27 +166,46 @@
       padding: 0 24px 56px;
     }
 
-    .status-strip {
+    .auth-box {
       background: var(--white);
       border: 1px solid var(--slate-200);
-      border-radius: 10px;
-      padding: 12px 16px;
-      margin-bottom: 20px;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .auth-top-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      font-size: 0.86rem;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .auth-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .auth-fields input {
+      width: auto;
+      min-width: 200px;
+      flex: 1 1 200px;
+      padding: 8px 11px;
+      font-size: 0.88rem;
     }
 
     .status-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 3px 10px;
+      padding: 4px 11px;
       border-radius: 999px;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 0.78rem;
       background: var(--emerald-bg);
       color: var(--emerald);
@@ -301,9 +320,9 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 10px 16px;
+      padding: 9px 15px;
       border-radius: 8px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
@@ -508,7 +527,7 @@
     }
 
     @media print {
-      .disclaimer-bar, header.app-header, nav.top-nav, .status-strip, .no-print, footer.app-footer {
+      .disclaimer-bar, header.app-header, nav.top-nav, .auth-box, .no-print, footer.app-footer {
         display: none !important;
       }
       body {
@@ -559,17 +578,30 @@
   </nav>
 
   <main class="container">
-    <div class="status-strip no-print">
-      <div>
-        <span id="connectionPill" class="status-pill local">Local Demo Mode</span>
-        <span id="authStatusText" style="margin-left:8px; color:var(--slate-700);">Signed in as Demo Mariner (Local Storage)</span>
+    <!-- ACCOUNT / SIGN-IN BAR -->
+    <section class="auth-box no-print" aria-label="Account Sign In">
+      <div class="auth-top-row">
+        <div>
+          <span id="connectionPill" class="status-pill local">Local Demo Mode</span>
+          <strong id="authAccountHeading" style="margin-left:8px;">Not signed in to Supabase</strong>
+          <span id="authStatusText" style="margin-left:6px; color:var(--slate-700); font-size:0.86rem;"></span>
+        </div>
+        <div id="signedInActions" style="display:none;">
+          <button type="button" class="btn btn-outline" onclick="signOutSupabase()">Sign Out</button>
+        </div>
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-        <input id="authEmailInput" type="email" placeholder="Mariner email for Supabase" style="width:210px; padding:6px 10px; font-size:0.84rem;" />
-        <button class="btn btn-outline" style="padding:6px 12px; font-size:0.82rem;" onclick="signInWithMagicLink()">Supabase Magic Link</button>
-        <button class="btn btn-outline" style="padding:6px 12px; font-size:0.82rem;" onclick="signOutSupabase()">Sign Out</button>
+
+      <div id="authFormFields" class="auth-fields">
+        <input id="authEmailInput" type="email" placeholder="Email address" autocomplete="email" />
+        <input id="authPasswordInput" type="password" placeholder="Password (for Email Sign In / Create Account)" autocomplete="current-password" />
+        <button type="button" class="btn btn-primary" onclick="signInWithPassword()">Sign In</button>
+        <button type="button" class="btn btn-outline" onclick="signUpWithPassword()">Create Account</button>
+        <button type="button" class="btn btn-outline" onclick="signInWithMagicLink()">Send Magic Link</button>
       </div>
-    </div>
+      <div id="authHelperMessage" style="margin-top:8px; font-size:0.82rem; color:var(--slate-500);">
+        Paste your Supabase anon key into <code>SUPABASE_ANON_KEY</code> in <code>index.html</code> to enable real sign-in and cloud sync.
+      </div>
+    </section>
 
     <!-- TAB 1: LOGBOOK -->
     <section id="tab-logbook" class="tab-panel active">
@@ -906,13 +938,14 @@
 
   <script>
     const SUPABASE_URL = "https://lxzasdvrgiuhcljfvtcf.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx6YXNkdnJnaXVocy1qZnZ0Y2YiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTczMDAwMDAwMCwiZXhwIjoxOTAwMDAwMDAwfQ.demo_key_placeholder_replace_with_anon_key";
+    // Replace the placeholder below with your real Supabase anon / publishable key from Project Settings -> API Keys
+    const SUPABASE_ANON_KEY = "REPLACE_WITH_YOUR_REAL_SUPABASE_ANON_KEY";
 
     const STORAGE_KEY = "gcma_sea_service_logbook_v1";
 
     const DEFAULT_STATE = {
       plan: "basic",
-      userEmail: "demo.mariner@gulfcoastmarinertx.com",
+      userEmail: "",
       vessels: [
         {
           id: "v-1",
@@ -977,6 +1010,16 @@
     let supabaseClient = null;
     let currentUser = null;
 
+    function hasRealSupabaseKey() {
+      return Boolean(
+        window.supabase &&
+        SUPABASE_URL &&
+        SUPABASE_ANON_KEY &&
+        !SUPABASE_ANON_KEY.includes("REPLACE_WITH_YOUR_REAL_SUPABASE_ANON_KEY") &&
+        !SUPABASE_ANON_KEY.includes("demo_key_placeholder")
+      );
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -984,7 +1027,7 @@
         const parsed = JSON.parse(raw);
         return {
           plan: parsed.plan === "pro" ? "pro" : "basic",
-          userEmail: parsed.userEmail || DEFAULT_STATE.userEmail,
+          userEmail: parsed.userEmail || "",
           vessels: Array.isArray(parsed.vessels) ? parsed.vessels : structuredClone(DEFAULT_STATE.vessels),
           entries: Array.isArray(parsed.entries) ? parsed.entries : structuredClone(DEFAULT_STATE.entries),
           credentials: Array.isArray(parsed.credentials) ? parsed.credentials : structuredClone(DEFAULT_STATE.credentials)
@@ -1003,8 +1046,8 @@
     }
 
     async function initSupabase() {
-      if (!window.supabase || !SUPABASE_URL || SUPABASE_ANON_KEY.includes("demo_key_placeholder")) {
-        updateConnectionUI(false, null);
+      if (!hasRealSupabaseKey()) {
+        updateAuthUI(false, null);
         return;
       }
       try {
@@ -1012,69 +1055,161 @@
         const { data: { session } } = await supabaseClient.auth.getSession();
         currentUser = session?.user || null;
         if (currentUser) {
+          state.userEmail = currentUser.email || state.userEmail;
+          saveState();
           await syncFromSupabase();
-          updateConnectionUI(true, currentUser.email);
+          updateAuthUI(true, currentUser.email);
         } else {
-          updateConnectionUI(false, null);
+          updateAuthUI(false, null);
         }
+        renderAll();
+
         supabaseClient.auth.onAuthStateChange(async (_event, newSession) => {
           currentUser = newSession?.user || null;
           if (currentUser) {
+            state.userEmail = currentUser.email || state.userEmail;
+            saveState();
             await syncFromSupabase();
-            updateConnectionUI(true, currentUser.email);
+            updateAuthUI(true, currentUser.email);
           } else {
-            updateConnectionUI(false, null);
+            updateAuthUI(false, null);
           }
           renderAll();
         });
       } catch (err) {
         console.warn("Supabase init fallback to local:", err);
-        updateConnectionUI(false, null);
+        updateAuthUI(false, null);
       }
     }
 
-    function updateConnectionUI(connected, email) {
+    function updateAuthUI(connected, email) {
       const pill = document.getElementById("connectionPill");
+      const heading = document.getElementById("authAccountHeading");
       const text = document.getElementById("authStatusText");
+      const formFields = document.getElementById("authFormFields");
+      const signedInActions = document.getElementById("signedInActions");
+      const helper = document.getElementById("authHelperMessage");
+      const emailInput = document.getElementById("authEmailInput");
+
+      if (emailInput && !emailInput.value && state.userEmail) {
+        emailInput.value = state.userEmail;
+      }
+
       if (connected && email) {
-        pill.textContent = "Supabase Connected";
+        pill.textContent = "Signed In";
         pill.classList.remove("local");
-        text.textContent = `Signed in as ${email}`;
+        heading.textContent = "Signed in to Supabase";
+        text.textContent = email;
+        formFields.style.display = "none";
+        signedInActions.style.display = "block";
+        helper.textContent = "Your logbook, fleet vessels, and plan status sync with your Supabase account.";
+      } else if (hasRealSupabaseKey()) {
+        pill.textContent = "Ready to Sign In";
+        pill.classList.add("local");
+        heading.textContent = "Not signed in";
+        text.textContent = "Sign in with email & password, create an account, or request a magic link.";
+        formFields.style.display = "flex";
+        signedInActions.style.display = "none";
+        helper.textContent = "Supabase is connected. Sign in to sync your data across sessions.";
       } else {
         pill.textContent = "Local Demo Mode";
         pill.classList.add("local");
-        text.textContent = `Working locally (${state.userEmail}) — connect Supabase Auth for cloud sync`;
+        heading.textContent = "Not signed in (Demo Mode)";
+        text.textContent = "Data is saving locally on this device until your Supabase anon key is added.";
+        formFields.style.display = "flex";
+        signedInActions.style.display = "none";
+        helper.innerHTML = 'Placeholder key active. In Supabase go to <strong>Project Settings &rarr; API / API Keys</strong>, copy your <strong>anon / publishable</strong> key, and paste it into <code>SUPABASE_ANON_KEY</code> in <code>index.html</code>.';
+      }
+    }
+
+    async function signInWithPassword() {
+      const email = (document.getElementById("authEmailInput").value || "").trim();
+      const password = document.getElementById("authPasswordInput").value || "";
+      if (!email || !password) {
+        alert("Enter both your email and password to sign in.");
+        return;
+      }
+      state.userEmail = email;
+      saveState();
+
+      if (!hasRealSupabaseKey() || !supabaseClient) {
+        alert("Cannot sign in yet: paste your real Supabase anon key into SUPABASE_ANON_KEY in index.html first.");
+        return;
+      }
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        alert("Sign-in error: " + error.message);
+        return;
+      }
+      currentUser = data.user || null;
+      document.getElementById("authPasswordInput").value = "";
+      await syncFromSupabase();
+      updateAuthUI(Boolean(currentUser), currentUser?.email || email);
+      renderAll();
+    }
+
+    async function signUpWithPassword() {
+      const email = (document.getElementById("authEmailInput").value || "").trim();
+      const password = document.getElementById("authPasswordInput").value || "";
+      if (!email || password.length < 6) {
+        alert("Enter an email and a password of at least 6 characters to create an account.");
+        return;
+      }
+      state.userEmail = email;
+      saveState();
+
+      if (!hasRealSupabaseKey() || !supabaseClient) {
+        alert("Cannot create account yet: paste your real Supabase anon key into SUPABASE_ANON_KEY in index.html first.");
+        return;
+      }
+
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) {
+        alert("Sign-up error: " + error.message);
+        return;
+      }
+      document.getElementById("authPasswordInput").value = "";
+      if (data.session?.user) {
+        currentUser = data.session.user;
+        await syncFromSupabase();
+        updateAuthUI(true, currentUser.email);
+        renderAll();
+        alert("Account created and signed in!");
+      } else {
+        alert("Account created! Check your email if confirmation is required, then click Sign In.");
       }
     }
 
     async function signInWithMagicLink() {
-      const emailInput = document.getElementById("authEmailInput");
-      const email = (emailInput.value || "").trim();
+      const email = (document.getElementById("authEmailInput").value || "").trim();
       if (!email) {
         alert("Enter your email address first.");
         return;
       }
       state.userEmail = email;
       saveState();
-      if (!supabaseClient || SUPABASE_ANON_KEY.includes("demo_key_placeholder")) {
-        alert(`Saved email ${email} in local mode. Add your real Supabase anon key in index.html to send live magic links.`);
-        renderAll();
+
+      if (!hasRealSupabaseKey() || !supabaseClient) {
+        alert("Cannot send magic link yet: paste your real Supabase anon key into SUPABASE_ANON_KEY in index.html first.");
         return;
       }
+
       const { error } = await supabaseClient.auth.signInWithOtp({ email });
       if (error) {
-        alert("Sign-in error: " + error.message);
+        alert("Magic link error: " + error.message);
       } else {
-        alert("Magic link sent! Check your inbox to complete sign-in.");
+        alert("Magic link sent! Check your email inbox.");
       }
     }
 
     async function signOutSupabase() {
-      if (supabaseClient && currentUser) {
+      if (supabaseClient) {
         await supabaseClient.auth.signOut();
       }
       currentUser = null;
-      updateConnectionUI(false, null);
+      document.getElementById("authPasswordInput").value = "";
+      updateAuthUI(false, null);
       renderAll();
     }
 
@@ -1325,7 +1460,6 @@
       document.getElementById("kpiMaxGrt").textContent = `${metrics.maxLoggedGrt} GRT`;
       document.getElementById("kpiVesselCount").textContent = `${state.vessels.length} vessels in fleet`;
 
-      // Vessel dropdown in Logbook form
       const vesselSelect = document.getElementById("entryVessel");
       const previousSelectedVessel = vesselSelect.value;
       vesselSelect.innerHTML = state.vessels.length
@@ -1335,7 +1469,6 @@
         vesselSelect.value = previousSelectedVessel;
       }
 
-      // License progress (shown in Pro or previewed cleanly)
       const oupvPct = Math.min(100, Math.round((metrics.totalDays / 360) * 100));
       const masterPct = Math.min(100, Math.round((metrics.totalDays / 720) * 100));
       document.getElementById("oupvStatusText").textContent = `${metrics.totalDays} / 360 days (${oupvPct}%) • Coastal/Ocean: ${metrics.coastalOceanDays}/90`;
@@ -1349,7 +1482,6 @@
         document.getElementById("cg719WorksheetCard").style.display = "none";
       }
 
-      // Logbook table
       const logBody = document.getElementById("logbookTableBody");
       if (!state.entries.length) {
         logBody.innerHTML = `<tr><td colspan="6" style="color:var(--slate-500);">No sea-service entries logged yet.</td></tr>`;
@@ -1369,7 +1501,6 @@
         }).join("");
       }
 
-      // Vessels table & summary
       const fleetSummary = document.getElementById("fleetSummaryStats");
       fleetSummary.innerHTML = `
         <div class="alert-banner alert-ok">
@@ -1398,7 +1529,6 @@
         }).join("");
       }
 
-      // Credentials & Alerts
       document.getElementById("proAlertsNotice").style.display = pro ? "none" : "block";
       const alertsList = document.getElementById("credentialsAlertsList");
       const now = new Date();
@@ -1504,7 +1634,7 @@
       card.style.display = "block";
 
       body.innerHTML = `
-        <p style="margin-top:0;"><strong>Mariner Account:</strong> ${escapeHtml(state.userEmail)} &nbsp;|&nbsp; <strong>Generated:</strong> ${new Date().toLocaleDateString()}</p>
+        <p style="margin-top:0;"><strong>Mariner Account:</strong> ${escapeHtml(currentUser?.email || state.userEmail || "Mariner")} &nbsp;|&nbsp; <strong>Generated:</strong> ${new Date().toLocaleDateString()}</p>
         <p style="font-size:0.84rem; color:var(--slate-700);">
           <em>Recordkeeping summary worksheet for reference when preparing USCG Form CG-719S (Small Vessel Sea Service). Final sea-time verification and credential eligibility are determined solely by the U.S. Coast Guard National Maritime Center.</em>
         </p>
@@ -1539,6 +1669,7 @@
 
     document.getElementById("entryDate").value = new Date().toISOString().slice(0, 10);
     renderAll();
+    updateAuthUI(false, null);
     initSupabase();
   </script>
 </body>

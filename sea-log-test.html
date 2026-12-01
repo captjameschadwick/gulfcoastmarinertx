@@ -762,7 +762,48 @@
 
     <!-- TAB 4: VESSELS & MAINTENANCE -->
     <section id="tab-vessels" class="hidden">
-      <div class="card">
+            <div class="card">
+        <h2>GRT Tonnage Estimator (Hull Only)</h2>
+        <p class="card-sub">Estimate gross tonnage from hull dimensions. <strong>Hull Depth</strong> is hull sheer-to-bottom only—exclude T-tops, consoles, outboards, and keel.</p>
+        <div class="grid-3">
+          <div>
+            <label for="tonHullType">Hull Style</label>
+            <select id="tonHullType">
+              <option value="monohull">Monohull (Power / Bay / Flats)</option>
+              <option value="catamaran">Catamaran / Twin-Hull</option>
+            </select>
+          </div>
+          <div>
+            <label for="tonLength">Hull Length (ft)</label>
+            <input id="tonLength" type="number" step="0.1" min="1" placeholder="e.g. 23" />
+          </div>
+          <div>
+            <label for="tonBeam">Beam (ft)</label>
+            <input id="tonBeam" type="number" step="0.1" min="0.5" placeholder="e.g. 8.5" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:10px;">
+          <div>
+            <label for="tonDepth">Hull Depth Only (ft, sheer to bottom)</label>
+            <input id="tonDepth" type="number" step="0.1" min="0.2" placeholder="e.g. 2.0" />
+          </div>
+          <div>
+            <label for="tonCabinFactor">Deck / Cabin Factor</label>
+            <select id="tonCabinFactor">
+              <option value="1">Open / Center Console / T-Top (Standard)</option>
+              <option value="1.15">Small Cuddy / Enclosed Cabin (+15%)</option>
+            </select>
+          </div>
+        </div>
+        <div id="tonResultBox" class="preview-box">
+          Enter Length, Beam, and Hull Depth to estimate GRT.
+        </div>
+        <div class="row-actions">
+          <button id="calcTonBtn" class="btn btn-primary">Calculate GRT</button>
+          <button id="applyTonBtn" class="btn">Send GRT to Logbook Form</button>
+        </div>
+      </div>
+
         <h2>Saved Vessels</h2>
         <p class="card-sub">Store vessels for fast logbook entry and maintenance tracking.</p>
         <div class="grid-3">
@@ -1124,6 +1165,51 @@
         `;
       }).join('');
     }
+    let lastEstimatedGrt = '';
+
+    function calculateEstimatedGrt() {
+      const hullType = document.getElementById('tonHullType').value;
+      const len = Number(document.getElementById('tonLength').value) || 0;
+      const beam = Number(document.getElementById('tonBeam').value) || 0;
+      const depth = Number(document.getElementById('tonDepth').value) || 0;
+      const cabinFactor = Number(document.getElementById('tonCabinFactor').value) || 1;
+      const box = document.getElementById('tonResultBox');
+
+      if (!(len > 0 && beam > 0 && depth > 0)) {
+        box.textContent = 'Enter Hull Length, Beam, and Hull Depth (all greater than 0).';
+        lastEstimatedGrt = '';
+        return;
+      }
+
+      // Simplified cubic number estimate scaled to practical small-craft GRT (100 cu ft per register ton)
+      const hullMultiplier = hullType === 'catamaran' ? 0.58 : 0.5;
+      const cubicVolume = len * beam * depth * hullMultiplier * cabinFactor;
+      const estGrt = Math.max(1, Number((cubicVolume / 100).toFixed(1)));
+      lastEstimatedGrt = String(estGrt);
+
+      box.innerHTML = `
+        <strong>Estimated Gross Tonnage: ${estGrt} GRT</strong><br>
+        <span class="muted">Based on ${len}' L × ${beam}' B × ${depth}' Hull Depth (${hullType === 'catamaran' ? 'Catamaran' : 'Monohull'}). Verify exact vessel documentation/measurement if tonnage is critical for a license upgrade.</span>
+      `;
+    }
+
+    document.getElementById('calcTonBtn').addEventListener('click', calculateEstimatedGrt);
+    ['tonHullType', 'tonLength', 'tonBeam', 'tonDepth', 'tonCabinFactor'].forEach(id => {
+      document.getElementById(id).addEventListener('input', calculateEstimatedGrt);
+      document.getElementById(id).addEventListener('change', calculateEstimatedGrt);
+    });
+
+    document.getElementById('applyTonBtn').addEventListener('click', () => {
+      calculateEstimatedGrt();
+      if (!lastEstimatedGrt) {
+        showToast('Calculate a valid GRT first');
+        return;
+      }
+      document.getElementById('grt').value = lastEstimatedGrt;
+      document.getElementById('vGrt').value = lastEstimatedGrt;
+      updatePreview();
+      showToast(`Applied ${lastEstimatedGrt} GRT to forms`);
+    });
 
     function renderLogin() {
       const sel = document.getElementById('loginAccount');

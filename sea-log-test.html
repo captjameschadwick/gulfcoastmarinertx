@@ -694,7 +694,7 @@
     <section id="tab-protracker" class="hidden">
       <div class="card">
         <h2>License Upgrade & Tonnage Tracker <span class="pill pill-pro" style="vertical-align:middle;margin-left:6px;">Captain Pro</span></h2>
-        <p class="card-sub">Track sea-day and vessel GRT progress toward a license goal. Estimates only—final eligibility is determined by USCG NMC.</p>
+        <p class="card-sub">Track sea-day and vessel GRT progress toward a license goal (up to 500 GRT benchmark). Estimates only—final eligibility is determined by USCG NMC per 46 CFR Part 11.</p>
 
         <div id="proTrackerLockedBox" class="lock-box hidden">
           <p style="margin:0 0 8px;font-weight:600;">License Upgrade & Certification Trackers are Captain Pro features.</p>
@@ -709,7 +709,8 @@
                 <option value="oupv_inland">OUPV Near Coastal / Inland (360 days · 1+ GRT)</option>
                 <option value="master_100_inland">100-Ton Master Inland (360 days · 1+ GRT)</option>
                 <option value="master_100_nc">100-Ton Master Near Coastal (720 days · 1+ GRT)</option>
-                <option value="master_200_nc">200-Ton Master Near Coastal (720 days · 100+ GRT target)</option>
+                <option value="master_200_nc">200-Ton Master Near Coastal (720 days · 100+ GRT benchmark)</option>
+                <option value="master_500">Less Than 500-Ton Master (720 days · 250+ GRT benchmark)</option>
               </select>
             </div>
             <div>
@@ -760,16 +761,18 @@
       </div>
     </section>
 
-    <!-- TAB 4: VESSELS & MAINTENANCE -->
+    <!-- TAB 4: VESSELS, TONNAGE ESTIMATOR & MAINTENANCE -->
     <section id="tab-vessels" class="hidden">
-            <div class="card">
-        <h2>GRT Tonnage Estimator (Hull Only)</h2>
-        <p class="card-sub">Estimate gross tonnage from hull dimensions. <strong>Hull Depth</strong> is hull sheer-to-bottom only—exclude T-tops, consoles, outboards, and keel.</p>
+      <div class="card">
+        <h2>GRT Tonnage Estimator (Hull Only · Up to 500 GRT)</h2>
+        <p class="card-sub">Estimate gross tonnage from hull dimensions. <strong>Hull Depth</strong> is hull sheer-to-bottom only—exclude T-tops, consoles, outboards, masts/rigging, and keel. (Note: CG-719S applies to small vessels under 200 GRT; larger vessels should use documented GRT.)</p>
         <div class="grid-3">
           <div>
-            <label for="tonHullType">Hull Style</label>
+            <label for="tonHullType">Hull / Propulsion Style</label>
             <select id="tonHullType">
               <option value="monohull">Monohull (Power / Bay / Flats)</option>
+              <option value="sail">Sailboat (Monohull Sail)</option>
+              <option value="aux_sail">Auxiliary Sail (Sail + Engine)</option>
               <option value="catamaran">Catamaran / Twin-Hull</option>
             </select>
           </div>
@@ -804,6 +807,7 @@
         </div>
       </div>
 
+      <div class="card">
         <h2>Saved Vessels</h2>
         <p class="card-sub">Store vessels for fast logbook entry and maintenance tracking.</p>
         <div class="grid-3">
@@ -831,8 +835,8 @@
             </select>
           </div>
           <div>
-            <label for="vNotes">Dimensions / Notes (L x W x D)</label>
-            <input id="vNotes" placeholder="e.g. 28' x 9'6&quot; x 3' · Twin 200hp Outboards" />
+            <label for="vNotes">Dimensions / Notes (L x B x Hull Depth)</label>
+            <input id="vNotes" placeholder="e.g. 23' x 8.5' x 2' hull depth · Bay / Work boat" />
           </div>
         </div>
         <div class="row-actions">
@@ -976,7 +980,15 @@
       oupv_inland: { label: 'OUPV (Inland / Near Coastal)', targetDays: 360, targetGrt: 1 },
       master_100_inland: { label: '100-Ton Master (Inland)', targetDays: 360, targetGrt: 1 },
       master_100_nc: { label: '100-Ton Master (Near Coastal)', targetDays: 720, targetGrt: 1 },
-      master_200_nc: { label: '200-Ton Master (Near Coastal)', targetDays: 720, targetGrt: 100 }
+      master_200_nc: { label: '200-Ton Master (Near Coastal)', targetDays: 720, targetGrt: 100 },
+      master_500: { label: 'Less Than 500-Ton Master', targetDays: 720, targetGrt: 250 }
+    };
+
+    const HULL_LABELS = {
+      monohull: 'Monohull Power',
+      sail: 'Sail',
+      aux_sail: 'Auxiliary Sail',
+      catamaran: 'Catamaran'
     };
 
     function getDefaultState() {
@@ -1023,6 +1035,7 @@
 
     let state = loadState();
     let bannerDismissed = false;
+    let lastEstimatedGrt = '';
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1165,51 +1178,6 @@
         `;
       }).join('');
     }
-    let lastEstimatedGrt = '';
-
-    function calculateEstimatedGrt() {
-      const hullType = document.getElementById('tonHullType').value;
-      const len = Number(document.getElementById('tonLength').value) || 0;
-      const beam = Number(document.getElementById('tonBeam').value) || 0;
-      const depth = Number(document.getElementById('tonDepth').value) || 0;
-      const cabinFactor = Number(document.getElementById('tonCabinFactor').value) || 1;
-      const box = document.getElementById('tonResultBox');
-
-      if (!(len > 0 && beam > 0 && depth > 0)) {
-        box.textContent = 'Enter Hull Length, Beam, and Hull Depth (all greater than 0).';
-        lastEstimatedGrt = '';
-        return;
-      }
-
-      // Simplified cubic number estimate scaled to practical small-craft GRT (100 cu ft per register ton)
-      const hullMultiplier = hullType === 'catamaran' ? 0.58 : 0.5;
-      const cubicVolume = len * beam * depth * hullMultiplier * cabinFactor;
-      const estGrt = Math.max(1, Number((cubicVolume / 100).toFixed(1)));
-      lastEstimatedGrt = String(estGrt);
-
-      box.innerHTML = `
-        <strong>Estimated Gross Tonnage: ${estGrt} GRT</strong><br>
-        <span class="muted">Based on ${len}' L × ${beam}' B × ${depth}' Hull Depth (${hullType === 'catamaran' ? 'Catamaran' : 'Monohull'}). Verify exact vessel documentation/measurement if tonnage is critical for a license upgrade.</span>
-      `;
-    }
-
-    document.getElementById('calcTonBtn').addEventListener('click', calculateEstimatedGrt);
-    ['tonHullType', 'tonLength', 'tonBeam', 'tonDepth', 'tonCabinFactor'].forEach(id => {
-      document.getElementById(id).addEventListener('input', calculateEstimatedGrt);
-      document.getElementById(id).addEventListener('change', calculateEstimatedGrt);
-    });
-
-    document.getElementById('applyTonBtn').addEventListener('click', () => {
-      calculateEstimatedGrt();
-      if (!lastEstimatedGrt) {
-        showToast('Calculate a valid GRT first');
-        return;
-      }
-      document.getElementById('grt').value = lastEstimatedGrt;
-      document.getElementById('vGrt').value = lastEstimatedGrt;
-      updatePreview();
-      showToast(`Applied ${lastEstimatedGrt} GRT to forms`);
-    });
 
     function renderLogin() {
       const sel = document.getElementById('loginAccount');
@@ -1279,7 +1247,59 @@
       document.getElementById(id).addEventListener('change', updatePreview);
     });
 
-    // Pro Upgrade & Certification Renderers
+    function calculateEstimatedGrt() {
+      const hullType = document.getElementById('tonHullType').value;
+      const len = Number(document.getElementById('tonLength').value) || 0;
+      const beam = Number(document.getElementById('tonBeam').value) || 0;
+      const depth = Number(document.getElementById('tonDepth').value) || 0;
+      const cabinFactor = Number(document.getElementById('tonCabinFactor').value) || 1;
+      const box = document.getElementById('tonResultBox');
+
+      if (!(len > 0 && beam > 0 && depth > 0)) {
+        box.textContent = 'Enter Hull Length, Beam, and Hull Depth (all greater than 0).';
+        lastEstimatedGrt = '';
+        return;
+      }
+
+      const hullMultiplier = hullType === 'catamaran' ? 0.58 : 0.5;
+      const cubicVolume = len * beam * depth * hullMultiplier * cabinFactor;
+      const estGrt = Math.min(500, Math.max(1, Number((cubicVolume / 100).toFixed(1))));
+      lastEstimatedGrt = String(estGrt);
+
+      box.innerHTML = `
+        <strong>Estimated Gross Tonnage: ${estGrt} GRT</strong><br>
+        <span class="muted">Based on ${len}' L × ${beam}' B × ${depth}' Hull Depth (${HULL_LABELS[hullType] || 'Monohull'}). Verify exact vessel documentation/measurement if tonnage is critical for a license upgrade.</span>
+      `;
+    }
+
+    document.getElementById('calcTonBtn').addEventListener('click', calculateEstimatedGrt);
+    ['tonHullType', 'tonLength', 'tonBeam', 'tonDepth', 'tonCabinFactor'].forEach(id => {
+      document.getElementById(id).addEventListener('input', calculateEstimatedGrt);
+      document.getElementById(id).addEventListener('change', calculateEstimatedGrt);
+    });
+
+    document.getElementById('applyTonBtn').addEventListener('click', () => {
+      calculateEstimatedGrt();
+      if (!lastEstimatedGrt) {
+        showToast('Calculate a valid GRT first');
+        return;
+      }
+      const hullType = document.getElementById('tonHullType').value;
+      const propEl = document.getElementById('propulsion');
+      const vPropEl = document.getElementById('vProp');
+      if (hullType === 'sail') {
+        if (propEl) propEl.value = 'Sail';
+        if (vPropEl) vPropEl.value = 'Sail';
+      } else if (hullType === 'aux_sail') {
+        if (propEl) propEl.value = 'Auxiliary Sail';
+        if (vPropEl) vPropEl.value = 'Auxiliary Sail';
+      }
+      document.getElementById('grt').value = lastEstimatedGrt;
+      document.getElementById('vGrt').value = lastEstimatedGrt;
+      updatePreview();
+      showToast(`Applied ${lastEstimatedGrt} GRT to forms`);
+    });
+
     function renderProTrackers(acc) {
       const pro = isPro(acc);
       document.getElementById('proTrackerLockedBox').classList.toggle('hidden', pro);
@@ -1397,7 +1417,6 @@
       renderProTrackers(acc);
     };
 
-    // CG-719S Populator Logic
     function renderCg719s() {
       const acc = currentAccount();
       if (!acc) return;
@@ -1696,6 +1715,7 @@
 
       renderProTrackers(acc);
       renderCg719s();
+      calculateEstimatedGrt();
       updatePreview();
     }
 

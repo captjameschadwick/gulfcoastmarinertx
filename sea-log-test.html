@@ -11,6 +11,7 @@
   <meta name="theme-color" content="#09192f" />
   <link id="app-favicon" rel="icon" type="image/png" />
   <link id="apple-touch-icon" rel="apple-touch-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     (function () {
       const size = 512;
@@ -127,14 +128,10 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.45;
-      padding-bottom: 48px;
+      padding-bottom: 32px;
     }
 
-    .wrap {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 14px;
-    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 14px; }
 
     .topbar {
       display: flex;
@@ -149,11 +146,7 @@
       margin-bottom: 12px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .brand { display: flex; align-items: center; gap: 12px; }
 
     .brand-badge {
       width: 40px;
@@ -169,24 +162,10 @@
       flex-shrink: 0;
     }
 
-    .brand h1 {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 700;
-    }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
 
-    .brand p {
-      margin: 2px 0 0;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .user-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
+    .user-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
     .pill {
       font-size: 11px;
@@ -209,11 +188,33 @@
       border: 1px solid var(--border);
     }
 
+    .pill-live {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .pill-warn {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .pill-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
     .nav-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
       margin-bottom: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .nav-tabs { grid-template-columns: repeat(5, 1fr); }
     }
 
     .tab-btn {
@@ -221,11 +222,10 @@
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 11px 10px;
-      font-size: 13px;
+      padding: 10px 6px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
 
     .tab-btn.active {
@@ -257,16 +257,8 @@
       margin-bottom: 14px;
     }
 
-    .card h2 {
-      margin: 0 0 4px;
-      font-size: 16px;
-    }
-
-    .card-sub {
-      margin: 0 0 14px;
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .card h2 { margin: 0 0 4px; font-size: 16px; }
+    .card-sub { margin: 0 0 14px; font-size: 12px; color: var(--muted); }
 
     .kpis {
       display: grid;
@@ -275,9 +267,7 @@
       margin-bottom: 14px;
     }
 
-    @media (min-width: 680px) {
-      .kpis { grid-template-columns: repeat(4, 1fr); }
-    }
+    @media (min-width: 680px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
 
     .kpi {
       background: var(--surface);
@@ -286,51 +276,17 @@
       padding: 12px 14px;
     }
 
-    .kpi-label {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-    }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .kpi-val { font-size: 24px; font-weight: 700; margin: 4px 0 2px; }
+    .kpi-note { font-size: 11px; color: var(--muted); }
 
-    .kpi-val {
-      font-size: 24px;
-      font-weight: 700;
-      margin: 4px 0 2px;
-    }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 640px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
 
-    .kpi-note {
-      font-size: 11px;
-      color: var(--muted);
-    }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 720px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-
-    @media (min-width: 640px) {
-      .grid-2 { grid-template-columns: 1fr 1fr; }
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-
-    @media (min-width: 720px) {
-      .grid-3 { grid-template-columns: repeat(3, 1fr); }
-    }
-
-    label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: #cfe0f5;
-      margin-bottom: 5px;
-    }
+    label { display: block; font-size: 12px; font-weight: 600; color: #cfe0f5; margin-bottom: 5px; }
 
     input, select, textarea {
       width: 100%;
@@ -356,34 +312,12 @@
       cursor: pointer;
     }
 
-    .btn:hover { border-color: rgba(148, 179, 214, 0.4); }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #05111e;
-      border-color: var(--accent);
-    }
-
-    .btn-gold {
-      background: var(--gold);
-      color: #161102;
-      border-color: var(--gold);
-    }
-
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.14);
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.35);
-    }
-
+    .btn-primary { background: var(--accent); color: #05111e; border-color: var(--accent); }
+    .btn-gold { background: var(--gold); color: #161102; border-color: var(--gold); }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
     .btn-sm { padding: 6px 10px; font-size: 12px; }
 
-    .row-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-    }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
     .preview-box {
       background: rgba(56, 189, 248, 0.08);
@@ -392,6 +326,22 @@
       padding: 10px 12px;
       font-size: 13px;
       margin-top: 12px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.25s ease;
     }
 
     .lock-box {
@@ -415,8 +365,56 @@
       gap: 10px;
     }
 
-    .muted { color: var(--muted); font-size: 12px; }
+    .cg-sheet {
+      background: #0b1726;
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 14px;
+    }
 
+    .cg-header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cg-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+
+    .cg-table th, .cg-table td {
+      border: 1px solid var(--border);
+      padding: 7px 6px;
+      text-align: center;
+    }
+
+    .cg-table th {
+      background: var(--surface-2);
+      color: #fde047;
+      font-weight: 700;
+    }
+
+    .app-footer {
+      text-align: center;
+      margin-top: 24px;
+      padding: 16px 12px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .app-footer strong { color: #fde047; }
+    .app-footer a { color: var(--accent); text-decoration: none; }
+
+    .muted { color: var(--muted); font-size: 12px; }
     .hidden { display: none !important; }
 
     .modal-backdrop {
@@ -452,6 +450,15 @@
       z-index: 60;
       box-shadow: 0 8px 24px rgba(0,0,0,0.45);
     }
+
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .nav-tabs, .user-controls, .banner, .btn, #adminCustomerCard, #loginModal { display: none !important; }
+      .card, .cg-sheet { background: #fff; color: #000; border: 1px solid #999; }
+      .cg-table th { background: #eee; color: #000; }
+      .cg-table th, .cg-table td { border: 1px solid #666; color: #000; }
+      .muted, .app-footer, .app-footer strong, .app-footer a { color: #222 !important; }
+    }
   </style>
 </head>
 <body>
@@ -470,6 +477,10 @@
       </div>
       <button id="loginSubmit" class="btn btn-primary" style="width:100%;">Sign In</button>
       <p id="loginError" class="muted" style="color:#fca5a5;margin:10px 0 0;"></p>
+      <div class="app-footer" style="margin-top:16px;padding-bottom:0;">
+        Powered by <strong>Gulf Coast Mariner Academy</strong><br>
+        <a href="https://www.gulfcoastmarinertx.com" target="_blank" rel="noopener">www.gulfcoastmarinertx.com</a> · <a href="tel:3617171225">361-717-1225</a>
+      </div>
     </div>
   </div>
 
@@ -484,10 +495,47 @@
         </div>
       </div>
       <div class="user-controls">
+        <span id="cloudPill" class="pill pill-basic">Local Only</span>
         <span id="planPill" class="pill pill-basic">Basic</span>
         <button id="switchUserBtn" class="btn btn-sm">Switch User</button>
       </div>
     </header>
+
+    <!-- MASTER ADMIN LIVE CUSTOMER TALLY -->
+    <section id="adminCustomerCard" class="card hidden" style="border-color: rgba(234, 179, 8, 0.35);">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <div>
+          <h2 style="color:#fde047;">Customer & Beta Roster Tally</h2>
+          <p class="card-sub" style="margin:0;">Live cross-device customer overview powered by Supabase.</p>
+        </div>
+        <button id="refreshRosterBtn" class="btn btn-sm">Refresh Tally</button>
+      </div>
+
+      <div class="kpis" style="margin-bottom:10px;">
+        <div class="kpi">
+          <div class="kpi-label">Active Customers</div>
+          <div id="tallyTotalUsers" class="kpi-val">0</div>
+          <div class="kpi-note">Synced accounts</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Captain Pro</div>
+          <div id="tallyProUsers" class="kpi-val">0</div>
+          <div id="tallyProBreakdown" class="kpi-note">Paid / Comped</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Basic Tier</div>
+          <div id="tallyBasicUsers" class="kpi-val">0</div>
+          <div class="kpi-note">Standard logbook</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Fleet Sea Days</div>
+          <div id="tallyFleetDays" class="kpi-val">0</div>
+          <div class="kpi-note">Combined user logs</div>
+        </div>
+      </div>
+
+      <div id="liveRosterList"></div>
+    </section>
 
     <div id="reminderBanner" class="banner hidden">
       <span id="reminderBannerText"></span>
@@ -499,6 +547,8 @@
 
     <nav class="nav-tabs">
       <button class="tab-btn active" data-tab="logbook">Logbook</button>
+      <button class="tab-btn" data-tab="cg719s">CG-719S Form</button>
+      <button class="tab-btn" data-tab="protracker">Pro Upgrade & Certs</button>
       <button class="tab-btn" data-tab="vessels">Vessels & Maint.</button>
       <button class="tab-btn" data-tab="tools">Reminders & Tools</button>
     </nav>
@@ -588,8 +638,8 @@
         </div>
 
         <div style="margin-top:12px;">
-          <label for="routeNotes">Route / Waters & Notes</label>
-          <input id="routeNotes" placeholder="e.g. Aransas Pass to Corpus Christi Channel" />
+          <label for="routeNotes">Body of Water / Geographic Location *</label>
+          <input id="routeNotes" placeholder="e.g. Aransas Bay, Corpus Christi Ship Channel, Gulf of Mexico" />
         </div>
 
         <div id="entryPreview" class="preview-box">
@@ -610,7 +660,107 @@
       </div>
     </section>
 
-    <!-- TAB 2: VESSELS & MAINTENANCE -->
+    <!-- TAB 2: USCG CG-719S FORM POPULATOR -->
+    <section id="tab-cg719s" class="hidden">
+      <div class="card">
+        <h2>USCG Form CG-719S Populator (Small Vessel Sea Service)</h2>
+        <p class="card-sub">Per USCG rules, complete one CG-719S form per vessel (under 200 GRT). Select a vessel below to auto-calculate your monthly grid and totals.</p>
+
+        <div class="grid-3">
+          <div>
+            <label for="cgVesselSelect">Select Vessel From Logs *</label>
+            <select id="cgVesselSelect"></select>
+          </div>
+          <div>
+            <label for="cgApplicantName">Applicant Full Name</label>
+            <input id="cgApplicantName" placeholder="Last, First, Middle" />
+          </div>
+          <div>
+            <label for="cgRefNum">USCG Reference No. (if applicable)</label>
+            <input id="cgRefNum" placeholder="e.g. 2617623" />
+          </div>
+        </div>
+
+        <div class="row-actions">
+          <button id="printCg719sBtn" class="btn btn-gold">Print / Save PDF CG-719S Worksheet</button>
+          <a href="https://www.dco.uscg.mil/Portals/9/NMC/pdfs/forms/CG_719S.pdf" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">Download Blank Official CG-719S PDF</a>
+        </div>
+
+        <div id="cg719sOutput" class="cg-sheet"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PRO UPGRADE & CERTIFICATIONS TRACKER -->
+    <section id="tab-protracker" class="hidden">
+      <div class="card">
+        <h2>License Upgrade & Tonnage Tracker <span class="pill pill-pro" style="vertical-align:middle;margin-left:6px;">Captain Pro</span></h2>
+        <p class="card-sub">Track sea-day and vessel GRT progress toward a license goal. Estimates only—final eligibility is determined by USCG NMC.</p>
+
+        <div id="proTrackerLockedBox" class="lock-box hidden">
+          <p style="margin:0 0 8px;font-weight:600;">License Upgrade & Certification Trackers are Captain Pro features.</p>
+          <p class="muted" style="margin:0;">Switch to a Captain Pro account (or upgrade a tester slot in Reminders & Tools) to track upgrades and certificate renewals.</p>
+        </div>
+
+        <div id="proTrackerUnlockedBox">
+          <div class="grid-2">
+            <div>
+              <label for="upgradeGoalSelect">Target Credential Goal</label>
+              <select id="upgradeGoalSelect">
+                <option value="oupv_inland">OUPV Near Coastal / Inland (360 days · 1+ GRT)</option>
+                <option value="master_100_inland">100-Ton Master Inland (360 days · 1+ GRT)</option>
+                <option value="master_100_nc">100-Ton Master Near Coastal (720 days · 1+ GRT)</option>
+                <option value="master_200_nc">200-Ton Master Near Coastal (720 days · 100+ GRT target)</option>
+              </select>
+            </div>
+            <div>
+              <label for="priorDaysInput">Prior Verified Sea Days (Optional)</label>
+              <input id="priorDaysInput" type="number" min="0" step="1" placeholder="e.g. 180" />
+            </div>
+          </div>
+          <div id="upgradeProgressBox" class="preview-box" style="margin-top:14px;"></div>
+        </div>
+      </div>
+
+      <div id="certCard" class="card">
+        <h2>Certificates & Renewal Tracker <span class="pill pill-pro" style="vertical-align:middle;margin-left:6px;">Captain Pro</span></h2>
+        <p class="card-sub">Track USCG credentials, First Aid/CPR, Radar Observer, STCW, towing endorsements, and renewal dates.</p>
+
+        <div id="certUnlockedBox">
+          <div class="grid-3">
+            <div>
+              <label for="certType">Certificate / Endorsement *</label>
+              <select id="certType">
+                <option value="USCG Merchant Mariner Credential (MMC)">USCG Merchant Mariner Credential (MMC)</option>
+                <option value="First Aid / CPR / AED">First Aid / CPR / AED</option>
+                <option value="Radar Observer">Radar Observer</option>
+                <option value="STCW Basic Training">STCW Basic Training</option>
+                <option value="Towing Assistance Endorsement">Towing Assistance Endorsement</option>
+                <option value="FCC Marine Radio / GMDSS">FCC Marine Radio / GMDSS</option>
+                <option value="Other Credential">Other Credential</option>
+              </select>
+            </div>
+            <div>
+              <label for="certNumber">Certificate / Ref. No.</label>
+              <input id="certNumber" placeholder="e.g. #2617623 or card ID" />
+            </div>
+            <div>
+              <label for="certExpiry">Expiration Date *</label>
+              <input id="certExpiry" type="date" />
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label for="certNotes">Notes / Provider</label>
+            <input id="certNotes" placeholder="e.g. AHA Heartsaver, NMC renewal window 90 days out" />
+          </div>
+          <div class="row-actions">
+            <button id="addCertBtn" class="btn btn-gold">Save Certificate</button>
+          </div>
+          <div id="certList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: VESSELS & MAINTENANCE -->
     <section id="tab-vessels" class="hidden">
       <div class="card">
         <h2>Saved Vessels</h2>
@@ -640,8 +790,8 @@
             </select>
           </div>
           <div>
-            <label for="vNotes">Notes</label>
-            <input id="vNotes" placeholder="Home port, engine model, etc." />
+            <label for="vNotes">Dimensions / Notes (L x W x D)</label>
+            <input id="vNotes" placeholder="e.g. 28' x 9'6&quot; x 3' · Twin 200hp Outboards" />
           </div>
         </div>
         <div class="row-actions">
@@ -697,7 +847,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: REMINDERS & TOOLS -->
+    <!-- TAB 5: REMINDERS & TOOLS -->
     <section id="tab-tools" class="hidden">
       <div class="card">
         <h2>Sea-Time Reminder Schedule</h2>
@@ -752,34 +902,58 @@
 
       <div id="adminPanel" class="card hidden">
         <h2>Manage Testers (Admin)</h2>
-        <p class="card-sub">Update tester names, 4-digit PINs, or plan tiers on this device.</p>
+        <p class="card-sub">Update tester names, 4-digit PINs, plan tiers, or billing status (Paid / Comped / Beta).</p>
         <div id="testerRows"></div>
         <div class="row-actions">
           <button id="saveTestersBtn" class="btn btn-primary">Save Tester Changes</button>
         </div>
       </div>
     </section>
+
+    <!-- PERSISTENT BRANDING FOOTER -->
+    <footer class="app-footer">
+      Powered by <strong>Gulf Coast Mariner Academy</strong><br>
+      <a href="https://www.gulfcoastmarinertx.com" target="_blank" rel="noopener">www.gulfcoastmarinertx.com</a> · <a href="tel:3617171225">361-717-1225</a>
+    </footer>
   </div>
 
   <div id="toast" class="toast hidden"></div>
 
   <script>
+    // PASTE YOUR SUPABASE CREDENTIALS HERE
+    const SUPABASE_URL = 'YOUR_SUPABASE_PROJECT_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+
+    const supabaseClient =
+      window.supabase && SUPABASE_URL.startsWith('https://') && SUPABASE_ANON_KEY.startsWith('eyJ')
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        : null;
+
     const STORAGE_KEY = 'gcma_sea_service_logbook_v2';
+
+    const UPGRADE_GOALS = {
+      oupv_inland: { label: 'OUPV (Inland / Near Coastal)', targetDays: 360, targetGrt: 1 },
+      master_100_inland: { label: '100-Ton Master (Inland)', targetDays: 360, targetGrt: 1 },
+      master_100_nc: { label: '100-Ton Master (Near Coastal)', targetDays: 720, targetGrt: 1 },
+      master_200_nc: { label: '200-Ton Master (Near Coastal)', targetDays: 720, targetGrt: 100 }
+    };
 
     function getDefaultState() {
       return {
         accounts: [
-          { id: 'admin', name: 'Master Admin (Capt. James)', role: 'admin', pin: '1984', plan: 'pro', targetLicense: 'master_100_nc' },
-          { id: 'tester1', name: 'James Helms', role: 'tester', pin: '1001', plan: 'pro', targetLicense: 'oupv_nc' },
-          { id: 'tester2', name: 'Jacob Boatright', role: 'tester', pin: '1002', plan: 'pro', targetLicense: 'master_100_nc' },
-          { id: 'tester3', name: 'James Chadwick', role: 'tester', pin: '1003', plan: 'basic', targetLicense: 'oupv_inland' },
-          { id: 'tester4', name: 'Tester 4', role: 'tester', pin: '1004', plan: 'pro', targetLicense: 'master_100_inland' },
-          { id: 'tester5', name: 'Tester 5', role: 'tester', pin: '1005', plan: 'basic', targetLicense: 'renewal' }
+          { id: 'admin', name: 'Master Admin (Capt. James)', role: 'admin', pin: '1984', plan: 'pro', billingStatus: 'owner', targetLicense: 'master_100_nc' },
+          { id: 'tester1', name: 'James Helms', role: 'tester', pin: '1001', plan: 'pro', billingStatus: 'comped', targetLicense: 'oupv_nc' },
+          { id: 'tester2', name: 'Jacob Boatright', role: 'tester', pin: '1002', plan: 'pro', billingStatus: 'comped', targetLicense: 'master_100_nc' },
+          { id: 'tester3', name: 'James Chadwick', role: 'tester', pin: '1003', plan: 'basic', billingStatus: 'beta', targetLicense: 'oupv_inland' },
+          { id: 'tester4', name: 'Tester 4', role: 'tester', pin: '1004', plan: 'pro', billingStatus: 'beta', targetLicense: 'master_100_inland' },
+          { id: 'tester5', name: 'Tester 5', role: 'tester', pin: '1005', plan: 'basic', billingStatus: 'beta', targetLicense: 'renewal' }
         ],
         currentAccountId: null,
         logsByAccount: {},
         vesselsByAccount: {},
         maintenanceByAccount: {},
+        certsByAccount: {},
+        upgradePrefsByAccount: {},
         remindersByAccount: {}
       };
     }
@@ -797,6 +971,8 @@
           logsByAccount: parsed.logsByAccount || {},
           vesselsByAccount: parsed.vesselsByAccount || {},
           maintenanceByAccount: parsed.maintenanceByAccount || {},
+          certsByAccount: parsed.certsByAccount || {},
+          upgradePrefsByAccount: parsed.upgradePrefsByAccount || {},
           remindersByAccount: parsed.remindersByAccount || {}
         };
       } catch {
@@ -831,21 +1007,122 @@
       if (!state.logsByAccount[accId]) state.logsByAccount[accId] = [];
       if (!state.vesselsByAccount[accId]) state.vesselsByAccount[accId] = [];
       if (!state.maintenanceByAccount[accId]) state.maintenanceByAccount[accId] = [];
+      if (!state.certsByAccount[accId]) state.certsByAccount[accId] = [];
+      if (!state.upgradePrefsByAccount[accId]) {
+        state.upgradePrefsByAccount[accId] = { goalKey: 'master_100_nc', priorDays: 0 };
+      }
       if (!state.remindersByAccount[accId]) {
-        state.remindersByAccount[accId] = {
-          freq: 'weekly',
-          dayOfWeek: 0,
-          dayOfMonth: 1,
-          lastChecked: ''
-        };
+        state.remindersByAccount[accId] = { freq: 'weekly', dayOfWeek: 0, dayOfMonth: 1, lastChecked: '' };
       }
     }
 
-    // 46 CFR 10.232 qualifying credit helper
-    function calcQualifyingDay(hours, waters) {
-      const h = Number(hours) || 0;
-      const threshold = waters === 'Seaward' ? 4 : 4;
-      return h >= threshold ? 1 : 0;
+    function calcQualifyingDay(hours) {
+      return (Number(hours) || 0) >= 4 ? 1 : 0;
+    }
+
+    function getAccountMetrics(accId) {
+      const logs = state.logsByAccount[accId] || [];
+      const qualDates = new Set();
+      let totalHours = 0;
+      let maxGrt = 0;
+      logs.forEach(entry => {
+        totalHours += Number(entry.hoursUnderway) || 0;
+        const grtVal = Number(entry.grt) || 0;
+        if (grtVal > maxGrt) maxGrt = grtVal;
+        if (calcQualifyingDay(entry.hoursUnderway) === 1 && entry.tripDate) {
+          qualDates.add(entry.tripDate);
+        }
+      });
+      return {
+        qualifyingDays: qualDates.size,
+        totalHours: Number(totalHours.toFixed(1)),
+        loggedEntries: logs.length,
+        maxGrt
+      };
+    }
+
+    async function syncAccountToSupabase(acc) {
+      if (!supabaseClient || !acc) return;
+      const metrics = getAccountMetrics(acc.id);
+      try {
+        await supabaseClient.from('gcma_user_roster').upsert({
+          account_id: acc.id,
+          name: acc.name,
+          role: acc.role,
+          plan: acc.plan,
+          billing_status: acc.billingStatus || 'beta',
+          qualifying_days: metrics.qualifyingDays,
+          total_hours: metrics.totalHours,
+          logged_entries: metrics.loggedEntries,
+          last_active: new Date().toISOString()
+        });
+      } catch (err) {
+        console.warn('Supabase sync skipped:', err);
+      }
+    }
+
+    async function refreshAdminTally() {
+      const acc = currentAccount();
+      if (!acc || acc.role !== 'admin') return;
+
+      const listEl = document.getElementById('liveRosterList');
+
+      if (!supabaseClient) {
+        const localCustomers = state.accounts.filter(a => a.role !== 'admin');
+        const proCount = localCustomers.filter(a => a.plan === 'pro').length;
+        const basicCount = localCustomers.filter(a => a.plan !== 'pro').length;
+        document.getElementById('tallyTotalUsers').textContent = localCustomers.length;
+        document.getElementById('tallyProUsers').textContent = proCount;
+        document.getElementById('tallyBasicUsers').textContent = basicCount;
+        document.getElementById('tallyFleetDays').textContent = '0';
+        document.getElementById('tallyProBreakdown').textContent = 'Add Supabase keys for live sync';
+        listEl.innerHTML = '<p class="muted">Paste your Supabase URL & anon key in the script to see live cross-device customer activity.</p>';
+        return;
+      }
+
+      listEl.innerHTML = '<p class="muted">Loading live customer roster...</p>';
+      const { data, error } = await supabaseClient
+        .from('gcma_user_roster')
+        .select('*')
+        .neq('role', 'admin')
+        .order('last_active', { ascending: false });
+
+      if (error) {
+        listEl.innerHTML = `<p class="muted" style="color:#fca5a5;">Supabase error: ${error.message}</p>`;
+        return;
+      }
+
+      const rows = data || [];
+      const proRows = rows.filter(r => r.plan === 'pro');
+      const paidCount = proRows.filter(r => r.billing_status === 'paid').length;
+      const compedCount = proRows.filter(r => r.billing_status === 'comped').length;
+      const basicCount = rows.filter(r => r.plan !== 'pro').length;
+      const fleetDays = rows.reduce((sum, r) => sum + (Number(r.qualifying_days) || 0), 0);
+
+      document.getElementById('tallyTotalUsers').textContent = rows.length;
+      document.getElementById('tallyProUsers').textContent = proRows.length;
+      document.getElementById('tallyProBreakdown').textContent = `${paidCount} Paid · ${compedCount} Comped`;
+      document.getElementById('tallyBasicUsers').textContent = basicCount;
+      document.getElementById('tallyFleetDays').textContent = fleetDays;
+
+      if (!rows.length) {
+        listEl.innerHTML = '<p class="muted">No tester check-ins synced yet. Once James or Jacob signs in, they will appear here automatically.</p>';
+        return;
+      }
+
+      listEl.innerHTML = rows.map(r => {
+        const lastSeen = r.last_active ? new Date(r.last_active).toLocaleDateString() : 'Never';
+        return `
+          <div class="list-item">
+            <div>
+              <strong>${r.name}</strong>
+              <span class="pill ${r.plan === 'pro' ? 'pill-pro' : 'pill-basic'}" style="margin-left:6px;">${r.plan}</span>
+              <span class="muted" style="margin-left:6px;">(${r.billing_status || 'beta'})</span><br>
+              <span class="muted">${r.qualifying_days} qualifying days · ${Number(r.total_hours || 0).toFixed(1)} hrs · Last active ${lastSeen}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderLogin() {
@@ -859,7 +1136,7 @@
       document.getElementById('appShell').classList.add('hidden');
     }
 
-    document.getElementById('loginSubmit').addEventListener('click', () => {
+    document.getElementById('loginSubmit').addEventListener('click', async () => {
       const accId = document.getElementById('loginAccount').value;
       const pin = document.getElementById('loginPin').value.trim();
       const acc = state.accounts.find(a => a.id === accId);
@@ -874,6 +1151,8 @@
       document.getElementById('loginModal').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
       renderAll();
+      await syncAccountToSupabase(acc);
+      if (acc.role === 'admin') refreshAdminTally();
     });
 
     document.getElementById('switchUserBtn').addEventListener('click', () => {
@@ -882,15 +1161,17 @@
       renderLogin();
     });
 
-    // Tabs
+    document.getElementById('refreshRosterBtn').addEventListener('click', refreshAdminTally);
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         const tab = btn.dataset.tab;
-        ['logbook', 'vessels', 'tools'].forEach(t => {
+        ['logbook', 'cg719s', 'protracker', 'vessels', 'tools'].forEach(t => {
           document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         });
+        if (tab === 'cg719s') renderCg719s();
       });
     });
 
@@ -903,7 +1184,7 @@
         box.textContent = 'Enter GRT and Hours Underway to preview USCG qualifying credit.';
         return;
       }
-      const dayCredit = calcQualifyingDay(hrs, waters);
+      const dayCredit = calcQualifyingDay(hrs);
       box.textContent = `Preview: ${hrs.toFixed(1)} hrs underway on ${waters} waters · ${grt} GRT · Qualifying day credit: ${dayCredit} day (max 1 per calendar date).`;
     }
 
@@ -912,6 +1193,281 @@
       document.getElementById(id).addEventListener('change', updatePreview);
     });
 
+    // Pro Upgrade & Certification Renderers
+    function renderProTrackers(acc) {
+      const pro = isPro(acc);
+      document.getElementById('proTrackerLockedBox').classList.toggle('hidden', pro);
+      document.getElementById('proTrackerUnlockedBox').classList.toggle('hidden', !pro);
+      document.getElementById('certCard').classList.toggle('hidden', !pro);
+      if (!pro) return;
+
+      const pref = state.upgradePrefsByAccount[acc.id];
+      const goalSelect = document.getElementById('upgradeGoalSelect');
+      const priorInput = document.getElementById('priorDaysInput');
+      goalSelect.value = pref.goalKey || 'master_100_nc';
+      priorInput.value = pref.priorDays || 0;
+
+      const goal = UPGRADE_GOALS[goalSelect.value] || UPGRADE_GOALS.master_100_nc;
+      const metrics = getAccountMetrics(acc.id);
+      const combinedDays = metrics.qualifyingDays + (Number(priorInput.value) || 0);
+      const daysRemaining = Math.max(0, goal.targetDays - combinedDays);
+      const pct = Math.min(100, Math.round((combinedDays / goal.targetDays) * 100));
+      const grtMet = metrics.maxGrt >= goal.targetGrt;
+
+      document.getElementById('upgradeProgressBox').innerHTML = `
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <strong>${goal.label}</strong>
+          <span><strong>${combinedDays} / ${goal.targetDays}</strong> sea days (${pct}%)</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+        <div class="muted" style="margin-top:8px;">
+          Logged app days: <strong>${metrics.qualifyingDays}</strong> · Prior days: <strong>${Number(priorInput.value) || 0}</strong> · Days remaining: <strong>${daysRemaining}</strong><br>
+          Highest logged vessel GRT: <strong>${metrics.maxGrt} GRT</strong> · Target GRT benchmark: <strong>${goal.targetGrt} GRT</strong> (${grtMet ? 'Met' : 'Needs higher GRT'})
+        </div>
+      `;
+
+      const certs = state.certsByAccount[acc.id] || [];
+      const certList = document.getElementById('certList');
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+
+      if (!certs.length) {
+        certList.innerHTML = '<p class="muted">No certificates tracked yet. Add your MMC, First Aid/CPR, Radar, or endorsements above.</p>';
+      } else {
+        certList.innerHTML = certs.map(c => {
+          const expDate = new Date(c.expiry + 'T00:00:00');
+          const diffDays = Math.ceil((expDate - now) / (1000 * 60 * 60 * 24));
+          let statusLabel = `Valid (${diffDays}d left)`;
+          let pillClass = 'pill-live';
+          if (isNaN(diffDays)) {
+            statusLabel = 'Check Date';
+            pillClass = 'pill-basic';
+          } else if (diffDays < 0) {
+            statusLabel = `Expired (${Math.abs(diffDays)}d ago)`;
+            pillClass = 'pill-danger';
+          } else if (diffDays <= 90) {
+            statusLabel = `Renew Soon (${diffDays}d left)`;
+            pillClass = 'pill-warn';
+          }
+
+          return `
+            <div class="list-item">
+              <div>
+                <strong>${c.type}</strong>
+                <span class="pill ${pillClass}" style="margin-left:6px;">${statusLabel}</span><br>
+                <span class="muted">Expires: ${c.expiry}${c.certNumber ? ' · Ref: ' + c.certNumber : ''}${c.notes ? ' · ' + c.notes : ''}</span>
+              </div>
+              <button class="btn btn-sm btn-danger" onclick="deleteCert('${c.id}')">Remove</button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    ['upgradeGoalSelect', 'priorDaysInput'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        const acc = currentAccount();
+        if (!acc) return;
+        ensureAccountBuckets(acc.id);
+        state.upgradePrefsByAccount[acc.id] = {
+          goalKey: document.getElementById('upgradeGoalSelect').value,
+          priorDays: Math.max(0, Number(document.getElementById('priorDaysInput').value) || 0)
+        };
+        saveState();
+        renderProTrackers(acc);
+      });
+    });
+
+    document.getElementById('addCertBtn').addEventListener('click', () => {
+      const acc = currentAccount();
+      if (!isPro(acc)) return;
+      ensureAccountBuckets(acc.id);
+      const type = document.getElementById('certType').value;
+      const certNumber = document.getElementById('certNumber').value.trim();
+      const expiry = document.getElementById('certExpiry').value;
+      const notes = document.getElementById('certNotes').value.trim();
+      if (!expiry) {
+        showToast('Enter an expiration date');
+        return;
+      }
+      state.certsByAccount[acc.id].push({
+        id: 'cert_' + Date.now(),
+        type,
+        certNumber,
+        expiry,
+        notes
+      });
+      document.getElementById('certNumber').value = '';
+      document.getElementById('certNotes').value = '';
+      saveState();
+      renderProTrackers(acc);
+      showToast('Certificate saved');
+    });
+
+    window.deleteCert = id => {
+      const acc = currentAccount();
+      state.certsByAccount[acc.id] = (state.certsByAccount[acc.id] || []).filter(c => c.id !== id);
+      saveState();
+      renderProTrackers(acc);
+    };
+
+    // CG-719S Populator Logic
+    function renderCg719s() {
+      const acc = currentAccount();
+      if (!acc) return;
+      const logs = state.logsByAccount[acc.id] || [];
+      const sel = document.getElementById('cgVesselSelect');
+      const out = document.getElementById('cg719sOutput');
+
+      const vesselMap = new Map();
+      logs.forEach(l => {
+        const key = `${l.vesselName.trim().toLowerCase()}|${l.officialNumber.trim().toLowerCase()}`;
+        if (!vesselMap.has(key)) {
+          vesselMap.set(key, {
+            key,
+            vesselName: l.vesselName,
+            officialNumber: l.officialNumber,
+            grt: l.grt,
+            propulsion: l.propulsion
+          });
+        }
+      });
+
+      const vesselOptions = Array.from(vesselMap.values());
+      const prevVal = sel.value;
+
+      if (!vesselOptions.length) {
+        sel.innerHTML = '<option value="">No logged trips yet</option>';
+        out.innerHTML = '<p class="muted">Log at least one sea service entry in the Logbook tab to populate your CG-719S worksheet.</p>';
+        return;
+      }
+
+      sel.innerHTML = vesselOptions
+        .map(v => `<option value="${v.key}">${v.vesselName} (${v.officialNumber} · ${v.grt} GRT)</option>`)
+        .join('');
+      if (prevVal && vesselMap.has(prevVal)) sel.value = prevVal;
+
+      const selectedKey = sel.value || vesselOptions[0].key;
+      const selectedVessel = vesselMap.get(selectedKey);
+      const vLogs = logs.filter(
+        l => `${l.vesselName.trim().toLowerCase()}|${l.officialNumber.trim().toLowerCase()}` === selectedKey
+      );
+
+      const byDate = new Map();
+      let sumHours = 0;
+      const routesSet = new Set();
+      const capacitiesSet = new Set();
+
+      vLogs.forEach(l => {
+        sumHours += Number(l.hoursUnderway) || 0;
+        if (l.routeNotes) routesSet.add(l.routeNotes.trim());
+        if (l.capacity) capacitiesSet.add(l.capacity);
+        if (calcQualifyingDay(l.hoursUnderway) === 1 && l.tripDate) {
+          if (!byDate.has(l.tripDate)) {
+            byDate.set(l.tripDate, l.waters);
+          } else if (l.waters === 'Seaward') {
+            byDate.set(l.tripDate, 'Seaward');
+          }
+        }
+      });
+
+      let shorewardTotal = 0;
+      let seawardTotal = 0;
+      const yearMonthCounts = {};
+
+      byDate.forEach((waters, dateStr) => {
+        if (waters === 'Seaward') seawardTotal++;
+        else shorewardTotal++;
+        const [yr, mo] = dateStr.split('-');
+        const mIdx = Number(mo) - 1;
+        if (!yearMonthCounts[yr]) yearMonthCounts[yr] = Array(12).fill(0);
+        yearMonthCounts[yr][mIdx]++;
+      });
+
+      const totalQualDays = byDate.size;
+      const avgHours = vLogs.length ? (sumHours / vLogs.length).toFixed(1) : '0.0';
+      const applicantName = document.getElementById('cgApplicantName').value.trim() || acc.name;
+      const refNum = document.getElementById('cgRefNum').value.trim() || '—';
+
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const years = Object.keys(yearMonthCounts).sort();
+
+      const yearRowsHtml = years.length
+        ? years.map(yr => {
+            const rowTotal = yearMonthCounts[yr].reduce((a, b) => a + b, 0);
+            return `
+              <tr>
+                <td><strong>${yr}</strong></td>
+                ${yearMonthCounts[yr].map(c => `<td>${c || ''}</td>`).join('')}
+                <td><strong>${rowTotal}</strong></td>
+              </tr>
+            `;
+          }).join('')
+        : `<tr><td colspan="14">No qualifying days (4+ hrs underway) recorded on this vessel yet.</td></tr>`;
+
+      out.innerHTML = `
+        <div class="cg-header">
+          <div>
+            <strong style="font-size:15px;">DEPARTMENT OF HOMELAND SECURITY · U.S. COAST GUARD</strong><br>
+            <span class="muted">SMALL VESSEL SEA SERVICE FORM (OPTIONAL CG-719S) — SECTION I & II SUMMARY</span>
+          </div>
+          <div style="text-align:right;">
+            <span class="pill pill-pro">Under 200 GRT</span>
+          </div>
+        </div>
+
+        <div class="grid-2" style="font-size:13px;">
+          <div>
+            <strong>Applicant Name:</strong> ${applicantName}<br>
+            <strong>Reference Number:</strong> ${refNum}<br>
+            <strong>Vessel Name:</strong> ${selectedVessel.vesselName}<br>
+            <strong>Official / State No.:</strong> ${selectedVessel.officialNumber}
+          </div>
+          <div>
+            <strong>Vessel Gross Tons (GRT):</strong> ${selectedVessel.grt}<br>
+            <strong>Propulsion:</strong> ${selectedVessel.propulsion}<br>
+            <strong>Served As (Capacity):</strong> ${Array.from(capacitiesSet).join(', ') || '—'}<br>
+            <strong>Body(ies) of Water:</strong> ${Array.from(routesSet).join('; ') || '—'}
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;margin-top:12px;">
+          <table class="cg-table">
+            <thead>
+              <tr>
+                <th>Year</th>
+                ${months.map(m => `<th>${m}</th>`).join('')}
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${yearRowsHtml}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2" style="margin-top:14px;font-size:13px;">
+          <div>
+            <strong>Average Hours Underway (per day):</strong> ${avgHours} hrs<br>
+            <strong>Total Number of Days Served on This Vessel:</strong> ${totalQualDays}
+          </div>
+          <div>
+            <strong>Shoreward of Boundary Line (46 CFR Part 7):</strong> ${shorewardTotal} days<br>
+            <strong>Seaward of Boundary Line (46 CFR Part 7):</strong> ${seawardTotal} days
+          </div>
+        </div>
+
+        <p class="muted" style="margin-top:12px;margin-bottom:0;">
+          Note: Complete one CG-719S per vessel (up to 5 years per form). Ensure Section III attestation is signed by the vessel owner, operator, or master (or attach proof of ownership if self-certifying per 46 CFR 10.232).
+        </p>
+      `;
+    }
+
+    document.getElementById('cgVesselSelect').addEventListener('change', renderCg719s);
+    document.getElementById('cgApplicantName').addEventListener('input', renderCg719s);
+    document.getElementById('cgRefNum').addEventListener('input', renderCg719s);
+    document.getElementById('printCg719sBtn').addEventListener('click', () => window.print());
+
     function renderAll() {
       const acc = currentAccount();
       if (!acc) return renderLogin();
@@ -919,11 +1475,17 @@
 
       const pro = isPro(acc);
       document.getElementById('activeUserLine').textContent = `${acc.name} · ${acc.role === 'admin' ? 'Master Admin' : 'Tester'}`;
+
+      const cloudPill = document.getElementById('cloudPill');
+      cloudPill.textContent = supabaseClient ? 'Cloud Synced' : 'Local Only';
+      cloudPill.className = 'pill ' + (supabaseClient ? 'pill-live' : 'pill-basic');
+
       const pill = document.getElementById('planPill');
       pill.textContent = pro ? 'Captain Pro' : 'Basic';
       pill.className = 'pill ' + (pro ? 'pill-pro' : 'pill-basic');
 
-      // Set default date if empty
+      document.getElementById('adminCustomerCard').classList.toggle('hidden', acc.role !== 'admin');
+
       const today = new Date().toISOString().slice(0, 10);
       if (!document.getElementById('tripDate').value) document.getElementById('tripDate').value = today;
       if (!document.getElementById('mDate').value) document.getElementById('mDate').value = today;
@@ -933,7 +1495,6 @@
       const maint = state.maintenanceByAccount[acc.id];
       const rem = state.remindersByAccount[acc.id];
 
-      // Unique qualifying dates (max 1 qualifying day per calendar date)
       const qualDates = new Set();
       const seaDates = new Set();
       const shoreDates = new Set();
@@ -941,7 +1502,7 @@
 
       logs.forEach(entry => {
         totalHours += Number(entry.hoursUnderway) || 0;
-        if (calcQualifyingDay(entry.hoursUnderway, entry.waters) === 1 && entry.tripDate) {
+        if (calcQualifyingDay(entry.hoursUnderway) === 1 && entry.tripDate) {
           qualDates.add(entry.tripDate);
           if (entry.waters === 'Seaward') seaDates.add(entry.tripDate);
           else shoreDates.add(entry.tripDate);
@@ -954,7 +1515,6 @@
       document.getElementById('kpiHours').textContent = totalHours.toFixed(1);
       document.getElementById('kpiTripCount').textContent = `${logs.length} logged ${logs.length === 1 ? 'entry' : 'entries'}`;
 
-      // Vessel dropdowns
       const quickSel = document.getElementById('quickVessel');
       quickSel.innerHTML = '<option value="">-- Select a saved vessel --</option>' +
         vessels.map((v, i) => `<option value="${i}">${v.name} (${v.officialNumber} · ${v.grt} GRT)</option>`).join('');
@@ -964,12 +1524,10 @@
         ? vessels.map((v, i) => `<option value="${i}">${v.name} (${v.officialNumber})</option>`).join('')
         : '<option value="">Add a saved vessel first</option>';
 
-      // Log list
       const logList = document.getElementById('logList');
-      if (!logs.length) {
-        logList.innerHTML = '<p class="muted">No sea service entries yet.</p>';
-      } else {
-        logList.innerHTML = logs.slice().reverse().map(l => `
+      logList.innerHTML = !logs.length
+        ? '<p class="muted">No sea service entries yet.</p>'
+        : logs.slice().reverse().map(l => `
           <div class="list-item">
             <div>
               <strong>${l.tripDate}</strong> · ${l.vesselName} (${l.waters}, ${l.capacity})<br>
@@ -978,14 +1536,11 @@
             <button class="btn btn-sm btn-danger" onclick="deleteLog('${l.id}')">Delete</button>
           </div>
         `).join('');
-      }
 
-      // Vessel list
       const vesselList = document.getElementById('vesselList');
-      if (!vessels.length) {
-        vesselList.innerHTML = '<p class="muted">No saved vessels yet.</p>';
-      } else {
-        vesselList.innerHTML = vessels.map((v, idx) => `
+      vesselList.innerHTML = !vessels.length
+        ? '<p class="muted">No saved vessels yet.</p>'
+        : vessels.map((v, idx) => `
           <div class="list-item">
             <div>
               <strong>${v.name}</strong> · ${v.officialNumber}<br>
@@ -994,17 +1549,14 @@
             <button class="btn btn-sm btn-danger" onclick="deleteVessel(${idx})">Remove</button>
           </div>
         `).join('');
-      }
 
-      // Maintenance Pro gate & list
       document.getElementById('maintLockedBox').classList.toggle('hidden', pro);
       document.getElementById('maintUnlockedBox').classList.toggle('hidden', !pro);
 
       const maintList = document.getElementById('maintList');
-      if (!maint.length) {
-        maintList.innerHTML = '<p class="muted">No maintenance records logged yet.</p>';
-      } else {
-        maintList.innerHTML = maint.slice().reverse().map(m => `
+      maintList.innerHTML = !maint.length
+        ? '<p class="muted">No maintenance records logged yet.</p>'
+        : maint.slice().reverse().map(m => `
           <div class="list-item">
             <div>
               <strong>${m.date}</strong> · ${m.vesselLabel} — ${m.category}<br>
@@ -1013,9 +1565,7 @@
             <button class="btn btn-sm btn-danger" onclick="deleteMaint('${m.id}')">Delete</button>
           </div>
         `).join('');
-      }
 
-      // Reminders UI & Banner
       document.getElementById('remFreq').value = rem.freq || 'off';
       document.getElementById('remDayWeek').value = rem.dayOfWeek ?? 0;
       document.getElementById('remDayMonth').value = rem.dayOfMonth ?? 1;
@@ -1024,14 +1574,13 @@
 
       checkReminderBanner(rem, today);
 
-      // Admin tester panel
       const adminPanel = document.getElementById('adminPanel');
       adminPanel.classList.toggle('hidden', acc.role !== 'admin');
       if (acc.role === 'admin') {
         document.getElementById('testerRows').innerHTML = state.accounts
           .filter(a => a.role !== 'admin')
           .map(t => `
-            <div class="grid-3" style="margin-bottom:10px;align-items:end;">
+            <div class="grid-2" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
               <div>
                 <label>Name</label>
                 <input data-t-id="${t.id}" data-field="name" value="${t.name}" />
@@ -1041,16 +1590,26 @@
                 <input data-t-id="${t.id}" data-field="pin" value="${t.pin}" maxlength="6" />
               </div>
               <div>
-                <label>Plan</label>
+                <label>Plan Tier</label>
                 <select data-t-id="${t.id}" data-field="plan">
                   <option value="basic" ${t.plan === 'basic' ? 'selected' : ''}>Basic</option>
                   <option value="pro" ${t.plan === 'pro' ? 'selected' : ''}>Captain Pro</option>
+                </select>
+              </div>
+              <div>
+                <label>Customer / Billing Status</label>
+                <select data-t-id="${t.id}" data-field="billingStatus">
+                  <option value="beta" ${(t.billingStatus || 'beta') === 'beta' ? 'selected' : ''}>Beta Tester</option>
+                  <option value="comped" ${t.billingStatus === 'comped' ? 'selected' : ''}>Comped / Gifted Pro</option>
+                  <option value="paid" ${t.billingStatus === 'paid' ? 'selected' : ''}>Paid Customer</option>
                 </select>
               </div>
             </div>
           `).join('');
       }
 
+      renderProTrackers(acc);
+      renderCg719s();
       updatePreview();
     }
 
@@ -1200,7 +1759,7 @@
       renderAll();
     };
 
-    document.getElementById('addLogBtn').addEventListener('click', () => {
+    document.getElementById('addLogBtn').addEventListener('click', async () => {
       const acc = currentAccount();
       ensureAccountBuckets(acc.id);
       const vesselName = document.getElementById('vesselName').value.trim();
@@ -1233,13 +1792,17 @@
       saveState();
       renderAll();
       showToast('Sea service entry saved');
+      await syncAccountToSupabase(acc);
+      if (acc.role === 'admin') refreshAdminTally();
     });
 
-    window.deleteLog = id => {
+    window.deleteLog = async id => {
       const acc = currentAccount();
       state.logsByAccount[acc.id] = state.logsByAccount[acc.id].filter(l => l.id !== id);
       saveState();
       renderAll();
+      await syncAccountToSupabase(acc);
+      if (acc.role === 'admin') refreshAdminTally();
     };
 
     document.getElementById('clearFormBtn').addEventListener('click', () => {
@@ -1291,13 +1854,25 @@
       renderAll();
     };
 
-    document.getElementById('saveTestersBtn').addEventListener('click', () => {
+    document.getElementById('saveTestersBtn').addEventListener('click', async () => {
       document.querySelectorAll('#testerRows [data-t-id]').forEach(el => {
         const t = state.accounts.find(a => a.id === el.dataset.tId);
         if (t) t[el.dataset.field] = el.value.trim();
       });
       saveState();
       renderAll();
+      if (supabaseClient) {
+        for (const t of state.accounts.filter(a => a.role !== 'admin')) {
+          await supabaseClient.from('gcma_user_roster').upsert({
+            account_id: t.id,
+            name: t.name,
+            role: t.role,
+            plan: t.plan,
+            billing_status: t.billingStatus || 'beta'
+          });
+        }
+        refreshAdminTally();
+      }
       showToast('Tester settings updated');
     });
 

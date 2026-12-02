@@ -2303,6 +2303,588 @@
       syncAccessAndLocks(false);
     }, 6000);
   })();
+    <script>
+  (function () {
+    const ADMIN_EMAIL = "captjames@gulfcoastmarinertx.com";
+    const USERS_KEY = "gcma_admin_users_v1";
+    const TESTERS_KEY = "gcma_admin_testers_v1";
+    const MAX_TESTERS = 5;
+
+    const panel = document.getElementById("gcma-master-admin-panel");
+    const whoBanner = document.getElementById("gcma-who-logged-in");
+
+    let lastUsersSignature = "";
+    let lastTestersSignature = "";
+    let isSyncing = false;
+
+    const defaultTesters = [
+      { name: "James Helms", email: "", plan: "pro" },
+      { name: "Jacob Boatright", email: "", plan: "pro" },
+      { name: "James Chadwick", email: ADMIN_EMAIL, plan: "pro" }
+    ];
+
+    function getSb() {
+      if (window.supabaseClient && typeof window.supabaseClient.from === "function") return window.supabaseClient;
+      if (window.sb && typeof window.sb.from === "function") return window.sb;
+      if (window.supabase && typeof window.supabase.from === "function") return window.supabase;
+      return null;
+    }
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function saveJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (_) {}
+    }
+
+    function getNormalizedTesters() {
+      const raw = loadJson(TESTERS_KEY, defaultTesters);
+      const list = Array.isArray(raw) ? raw : defaultTesters;
+      return list.slice(0, MAX_TESTERS).map(t => ({
+        name: t.name || "Unnamed Tester",
+        email: (t.email || "").trim().toLowerCase(),
+        plan: t.plan === "base" ? "base" : "pro"
+      }));
+    }
+
+    function getTesterByEmail(email) {
+      const clean = (email || "").trim().toLowerCase();
+      if (!clean) return null;
+      return getNormalizedTesters().find(t => t.email && t.email === clean) || null;
+    }
+
+    async function getCurrentEmail() {
+      try {
+        const client = getSb();
+        if (client && client.auth) {
+          if (typeof client.auth.getSession === "function") {
+            const { data } = await client.auth.getSession();
+            if (data?.session?.user?.email) return data.session.user.email.trim().toLowerCase();
+          }
+          if (typeof client.auth.getUser === "function") {
+            const { data } = await client.auth.getUser();
+            if (data?.user?.email) return data.user.email.trim().toLowerCase();
+          }
+        }
+      } catch (_) {}
+
+      const statusText = (document.getElementById("authStatusText")?.textContent || "").trim().toLowerCase();
+      if (statusText.includes("@")) return statusText;
+      if (window.state && window.state.userEmail) return String(window.state.userEmail).trim().toLowerCase();
+      return "";
+    }
+
+    function updateWhoLoggedInBanner(email) {
+      if (!whoBanner) return;
+      const nextHtml = email
+        ? `Signed in as: <strong>${escapeHtml(email)}</strong>`
+        : `Signed in as: <span style="color:#94a3b8;">Not signed in</span>`;
+      if (whoBanner.innerHTML !== nextHtml) {
+        whoBanner.innerHTML = nextHtml;
+      }
+    }
+
+    async function upsertUserToCloud(userRec) {
+      const client = getSb();
+      if (!client || typeof client.from !== "function") return;
+      try {
+        await client.from("user_access").upsert({
+          email: userRec.email,
+          plan: userRec.plan === "pro" ? "pro" : "base",
+          comped: Boolean(userRec.comped),
+          comp_expires_at: userRec.comp_expires_at || null,
+          active: userRec.active === false ? false : true,
+          approved: userRec.approved === true ? true : false,
+          last_seen_at: userRec.last_seen_at || new Date().toISOString()
+        }, { onConflict: "email" });
+      } catch (_) {}
+    }
+
+    async function registerSignedInUser(email) {
+      if (!email) return;
+      const nowIso = new Date().toISOString();
+      const users = loadJson(USERS_KEY, []);
+      const idx = users.findIndex(u => (u.email || "").toLowerCase() === email);
+
+      let record;
+      if (idx === -1) {
+        const isAdmin = email === ADMIN_EMAIL;
+        record = {
+          email,
+          plan: isAdmin ? "pro" : "base",
+          comped: isAdmin,
+          comp_expires_at: null,
+          active: true,
+          approved: isAdmin,
+          last_seen_at: nowIso
+        };
+        users.unshift(record);
+      } else {
+        record = { ...users[idx], last_seen_at: nowIso };
+        users[idx] = record;
+      }
+      saveJson(USERS_KEY, users);
+
+      const client = getSb();
+      if (client) {
+        try {
+          const { data: existing } = await client
+            .from("user_access")
+            .select("*")
+            .eq("email", email)
+            .maybeSingle();
+
+          if (!existing) {
+            await upsertUserToCloud(record);
+          } else {
+            await client
+              .from("user_access")
+              .update({ last_seen_at: nowIso })
+              .eq("email", email);
+          }
+        } catch (_) {}
+      }
+    }
+
+    async function loadUsersForAdmin() {
+      const client = getSb();
+      if (client) {
+        try {
+          const { data, error } = await client
+            .from("user_access")
+            .select("*")
+            .order("last_seen_at", { ascending: false });
+          if (!error && Array.isArray(data)) {
+            saveJson(USERS_KEY, data);
+            return data;
+          }
+        } catch (_) {}
+      }
+      return loadJson(USERS_KEY, []);
+    }
+
+    function formatCompStatus(u) {
+      if (!u.comped) return "";
+      if (!u.comp_expires_at) return " · <span style='color:#86efac;'>Comped</span>";
+      const exp = new Date(u.comp_expires_at);
+      const activeComp = exp.getTime() > Date.now();
+      const label = exp.toLocaleDateString();
+      return activeComp
+        ? ` · <span style='color:#86efac;'>Comped until ${label}</span>`
+        : ` · <span style='color:#fca5a5;'>Comp expired ${label}</span>`;
+    }
+
+    function renderUsersList(allUsers, force = false) {
+      const list = document.getElementById("admin-users-list");
+      if (!list) return;
+
+      const users = (allUsers || []).filter(u => (u.email || "").toLowerCase() !== ADMIN_EMAIL);
+      const sig = JSON.stringify(users);
+      if (!force && sig === lastUsersSignature) return;
+      lastUsersSignature = sig;
+
+      if (!users.length) {
+        list.innerHTML = "<div style='color:#94a3b8;'>No user sign-ups recorded yet.</div>";
+        return;
+      }
+
+      list.innerHTML = users.map((u, idx) => {
+        const isApproved = Boolean(u.approved || u.comped || u.plan === "pro");
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;margin-top:6px;border-radius:5px;background:#0f172a;">
+            <div>
+              <strong>${escapeHtml(u.email)}</strong> —
+              <span style="color:#fbbf24;">${u.plan === "pro" ? "Captain Pro" : "Base Plan"}</span>
+              ${isApproved ? " · <span style='color:#86efac;'>Approved</span>" : " · <span style='color:#fcd34d;'>Unapproved (Demo)</span>"}
+              ${formatCompStatus(u)}
+              ${u.active === false ? " · <span style='color:#fca5a5;'>Disabled</span>" : " · <span style='color:#93c5fd;'>Active</span>"}
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" data-approve-base="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#1d4ed8;color:#fff;cursor:pointer;">Approve Base</button>
+              <button type="button" data-comp-month="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#15803d;color:#fff;cursor:pointer;">Comp 1 Mo</button>
+              <button type="button" data-toggle-active="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#991b1b;color:#fff;cursor:pointer;">${u.active === false ? "Enable" : "Disable"}</button>
+              <button type="button" data-del-user="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#334155;color:#fff;cursor:pointer;">Remove</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      function updateTargetUser(idx, mutator) {
+        const target = users[idx];
+        if (!target) return null;
+        const fullList = loadJson(USERS_KEY, allUsers);
+        const fullIdx = fullList.findIndex(item => (item.email || "").toLowerCase() === (target.email || "").toLowerCase());
+        const updated = mutator({ ...(fullIdx >= 0 ? fullList[fullIdx] : target) });
+        if (fullIdx >= 0) fullList[fullIdx] = updated;
+        else fullList.unshift(updated);
+        saveJson(USERS_KEY, fullList);
+        return { updated, fullList };
+      }
+
+      list.querySelectorAll("[data-approve-base]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const i = Number(btn.getAttribute("data-approve-base"));
+          const res = updateTargetUser(i, u => ({
+            ...u,
+            approved: true,
+            plan: "base",
+            comped: false,
+            comp_expires_at: null,
+            active: true
+          }));
+          if (!res) return;
+          await upsertUserToCloud(res.updated);
+          renderUsersList(res.fullList, true);
+          await syncAccessAndLocks(true);
+        });
+      });
+
+      list.querySelectorAll("[data-comp-month]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const i = Number(btn.getAttribute("data-comp-month"));
+          const res = updateTargetUser(i, u => ({
+            ...u,
+            approved: true,
+            comped: true,
+            plan: "pro",
+            comp_expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+            active: true
+          }));
+          if (!res) return;
+          await upsertUserToCloud(res.updated);
+          renderUsersList(res.fullList, true);
+          await syncAccessAndLocks(true);
+        });
+      });
+
+      list.querySelectorAll("[data-toggle-active]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const i = Number(btn.getAttribute("data-toggle-active"));
+          const res = updateTargetUser(i, u => ({
+            ...u,
+            active: u.active === false ? true : false
+          }));
+          if (!res) return;
+          await upsertUserToCloud(res.updated);
+          renderUsersList(res.fullList, true);
+          await syncAccessAndLocks(true);
+        });
+      });
+
+      list.querySelectorAll("[data-del-user]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const i = Number(btn.getAttribute("data-del-user"));
+          const target = users[i];
+          if (!target) return;
+          const fullList = loadJson(USERS_KEY, allUsers).filter(
+            item => (item.email || "").toLowerCase() !== (target.email || "").toLowerCase()
+          );
+          saveJson(USERS_KEY, fullList);
+          const client = getSb();
+          if (client && target.email) {
+            try {
+              await client.from("user_access").delete().eq("email", target.email);
+            } catch (_) {}
+          }
+          renderUsersList(fullList, true);
+          await syncAccessAndLocks(true);
+        });
+      });
+    }
+
+    function renderTestersList(force = false) {
+      const testers = getNormalizedTesters();
+      const sig = JSON.stringify(testers);
+      const list = document.getElementById("admin-testers-list");
+      const addBtn = document.getElementById("admin-add-tester-btn");
+
+      if (addBtn) {
+        const nextLabel = "Add Tester (" + testers.length + "/" + MAX_TESTERS + ")";
+        if (addBtn.textContent !== nextLabel) addBtn.textContent = nextLabel;
+        addBtn.disabled = testers.length >= MAX_TESTERS;
+        addBtn.style.opacity = testers.length >= MAX_TESTERS ? "0.6" : "1";
+      }
+
+      if (!list) return;
+      if (!force && sig === lastTestersSignature) return;
+      lastTestersSignature = sig;
+
+      saveJson(TESTERS_KEY, testers);
+
+      if (!testers.length) {
+        list.innerHTML = "<div style='color:#94a3b8;'>No beta testers listed (0/" + MAX_TESTERS + ").</div>";
+        return;
+      }
+
+      list.innerHTML = `
+        <div style="font-size:12px;color:#cbd5e1;margin-bottom:6px;">Testers used: ${testers.length} of ${MAX_TESTERS}</div>
+        ${testers.map((t, idx) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;margin-top:6px;border-radius:5px;background:#0f172a;">
+            <div>
+              <strong>${escapeHtml(t.name)}</strong>${t.email ? " (" + escapeHtml(t.email) + ")" : ""} —
+              <span style="color:${t.plan === "base" ? "#93c5fd" : "#fbbf24"};">${t.plan === "base" ? "Base Plan" : "Captain Pro"}</span>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" data-tester-plan="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#0f766e;color:#fff;cursor:pointer;">
+                ${t.plan === "base" ? "Set Pro" : "Set Base"}
+              </button>
+              <button type="button" data-del-tester="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#991b1b;color:#fff;cursor:pointer;">Remove</button>
+            </div>
+          </div>
+        `).join("")}
+      `;
+
+      list.querySelectorAll("[data-tester-plan]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const i = Number(btn.getAttribute("data-tester-plan"));
+          const listNow = getNormalizedTesters();
+          listNow[i].plan = listNow[i].plan === "base" ? "pro" : "base";
+          saveJson(TESTERS_KEY, listNow);
+          renderTestersList(true);
+          await syncAccessAndLocks(true);
+        });
+      });
+
+      list.querySelectorAll("[data-del-tester]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const i = Number(btn.getAttribute("data-del-tester"));
+          const listNow = getNormalizedTesters();
+          listNow.splice(i, 1);
+          saveJson(TESTERS_KEY, listNow);
+          renderTestersList(true);
+          await syncAccessAndLocks(true);
+        });
+      });
+    }
+
+    document.getElementById("admin-save-user-btn")?.addEventListener("click", async () => {
+      const emailInput = document.getElementById("admin-user-email");
+      const planSelect = document.getElementById("admin-user-plan");
+      const compCheck = document.getElementById("admin-user-comped");
+      const activeCheck = document.getElementById("admin-user-active");
+      const email = (emailInput?.value || "").trim().toLowerCase();
+      if (!email) return;
+
+      const users = loadJson(USERS_KEY, []);
+      const existingIdx = users.findIndex(u => (u.email || "").toLowerCase() === email);
+      const isComped = Boolean(compCheck?.checked);
+      const record = {
+        email,
+        plan: isComped ? "pro" : (planSelect?.value || "base"),
+        comped: isComped,
+        comp_expires_at: isComped ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() : null,
+        active: activeCheck ? Boolean(activeCheck.checked) : true,
+        approved: true,
+        last_seen_at: existingIdx >= 0 ? (users[existingIdx].last_seen_at || new Date().toISOString()) : new Date().toISOString()
+      };
+
+      if (existingIdx >= 0) users[existingIdx] = record;
+      else users.unshift(record);
+
+      saveJson(USERS_KEY, users);
+      await upsertUserToCloud(record);
+      if (emailInput) emailInput.value = "";
+      renderUsersList(users, true);
+      await syncAccessAndLocks(true);
+    });
+
+    document.getElementById("admin-add-tester-btn")?.addEventListener("click", async () => {
+      const nameInput = document.getElementById("admin-tester-name");
+      const emailInput = document.getElementById("admin-tester-email");
+      const name = (nameInput?.value || "").trim();
+      const email = (emailInput?.value || "").trim().toLowerCase();
+      if (!name) return;
+
+      const testers = getNormalizedTesters();
+      const existingIdx = email ? testers.findIndex(t => t.email === email) : -1;
+
+      if (existingIdx >= 0) {
+        testers[existingIdx] = { name, email, plan: testers[existingIdx].plan || "pro" };
+      } else {
+        if (testers.length >= MAX_TESTERS) {
+          alert("Maximum of " + MAX_TESTERS + " testers reached. Remove a tester first to add another.");
+          return;
+        }
+        testers.push({ name, email, plan: "pro" });
+      }
+
+      saveJson(TESTERS_KEY, testers);
+      if (nameInput) nameInput.value = "";
+      if (emailInput) emailInput.value = "";
+      renderTestersList(true);
+      await syncAccessAndLocks(true);
+    });
+
+    function findViewModeSelect() {
+      const selects = Array.from(document.querySelectorAll("select"));
+      return selects.find(sel => {
+        const opts = Array.from(sel.options || []).map(o => (o.textContent || o.value || "").toLowerCase());
+        return opts.some(t => t.includes("base") || t.includes("basic")) && opts.some(t => t.includes("pro"));
+      }) || null;
+    }
+
+    function setSelectTier(viewSelect, tier) {
+      if (!viewSelect) return;
+      const target = Array.from(viewSelect.options).find(o => {
+        const txt = (o.textContent || o.value || "").toLowerCase();
+        return tier === "pro" ? txt.includes("pro") : (txt.includes("base") || txt.includes("basic"));
+      });
+      if (target && viewSelect.value !== target.value) {
+        viewSelect.value = target.value;
+        viewSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+
+    function hasFullAppAccess(email, users) {
+      const clean = (email || "").trim().toLowerCase();
+      if (!clean) return false;
+      if (clean === ADMIN_EMAIL) return true;
+
+      const userRec = (users || []).find(u => (u.email || "").toLowerCase() === clean);
+      if (userRec) {
+        if (userRec.active === false) return false;
+        const compValid = userRec.comped && (!userRec.comp_expires_at || new Date(userRec.comp_expires_at).getTime() > Date.now());
+        if (compValid || userRec.plan === "pro" || userRec.approved === true) return true;
+      }
+
+      const testers = getNormalizedTesters();
+      return testers.some(t => t.email && t.email === clean);
+    }
+
+    function setDemoBanner(show) {
+      let banner = document.getElementById("gcma-demo-mode-banner");
+      if (!show) {
+        if (banner) banner.remove();
+        return;
+      }
+      if (!banner) {
+        banner = document.createElement("div");
+        banner.id = "gcma-demo-mode-banner";
+        banner.style.cssText = "position:sticky;top:0;z-index:9999;background:#7c2d12;color:#ffedd5;padding:10px 14px;text-align:center;font-family:sans-serif;font-size:13px;font-weight:bold;border-bottom:1px solid #fdba74;";
+        banner.textContent = "DEMO VIEW ONLY — Unapproved accounts can view the app only. Full access requires approval, comping, or a paid plan.";
+        document.body.prepend(banner);
+      }
+    }
+
+    function isProtectedControl(el) {
+      if (!el || el.closest("#gcma-master-admin-panel") || el.closest("#gcma-password-box")) return false;
+      const tag = el.tagName;
+      if (tag === "BUTTON") {
+        const txt = (el.textContent || "").trim().toLowerCase();
+        if (txt.includes("sign in") || txt.includes("sign out") || txt.includes("create account") || txt.includes("magic")) {
+          return false;
+        }
+        return true;
+      }
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
+        const type = (el.type || "").toLowerCase();
+        if (type === "email" || type === "password") return false;
+        return true;
+      }
+      return false;
+    }
+
+    function applyDemoLock(email, users) {
+      const fullAccess = hasFullAppAccess(email, users);
+      const demoOnly = Boolean(email) && !fullAccess;
+
+      setDemoBanner(demoOnly);
+
+      document.querySelectorAll("button, input, select, textarea").forEach(el => {
+        if (!isProtectedControl(el)) return;
+        if (demoOnly) {
+          if (!el.dataset.demoLocked) {
+            el.dataset.demoLocked = "1";
+            el.dataset.prevDisabled = el.disabled ? "1" : "0";
+          }
+          el.disabled = true;
+          el.style.opacity = "0.55";
+          el.style.cursor = "not-allowed";
+        } else if (el.dataset.demoLocked === "1") {
+          el.disabled = el.dataset.prevDisabled === "1";
+          el.style.opacity = "";
+          el.style.cursor = "";
+          delete el.dataset.demoLocked;
+          delete el.dataset.prevDisabled;
+        }
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      const target = e.target.closest("button, input, select, textarea");
+      if (target && target.dataset.demoLocked === "1") {
+        e.preventDefault();
+        e.stopPropagation();
+        alert("This account is in view-only Demo Mode. Ask the administrator for access or a plan to use app features.");
+      }
+    }, true);
+
+    async function syncAccessAndLocks(forceRender = false) {
+      if (isSyncing) return;
+      isSyncing = true;
+      try {
+        const email = await getCurrentEmail();
+        updateWhoLoggedInBanner(email);
+
+        if (email) {
+          await registerSignedInUser(email);
+        }
+
+        const isAdmin = email === ADMIN_EMAIL;
+        if (panel) {
+          panel.style.display = isAdmin ? "block" : "none";
+        }
+
+        const users = isAdmin ? await loadUsersForAdmin() : loadJson(USERS_KEY, []);
+        if (isAdmin) {
+          renderUsersList(users, forceRender);
+          renderTestersList(forceRender);
+        }
+
+        const viewSelect = findViewModeSelect();
+        if (viewSelect && email) {
+          if (isAdmin) {
+            viewSelect.disabled = false;
+          } else {
+            const tester = getTesterByEmail(email);
+            const userRec = users.find(u => (u.email || "").toLowerCase() === email);
+            const compValid = userRec && userRec.comped && (!userRec.comp_expires_at || new Date(userRec.comp_expires_at).getTime() > Date.now());
+
+            if (tester) {
+              setSelectTier(viewSelect, tester.plan === "base" ? "base" : "pro");
+              viewSelect.disabled = true;
+              viewSelect.title = "Tester plan controlled by Master Admin";
+            } else if (compValid || (userRec && userRec.plan === "pro")) {
+              setSelectTier(viewSelect, "pro");
+              viewSelect.disabled = false;
+            } else {
+              setSelectTier(viewSelect, "base");
+              viewSelect.disabled = true;
+            }
+          }
+        }
+
+        applyDemoLock(email, users);
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    syncAccessAndLocks(true);
+    setInterval(() => {
+      syncAccessAndLocks(false);
+    }, 6000);
+  })();
+  </script>
+
   </script>
 </body>
 </html>

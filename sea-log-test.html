@@ -1662,5 +1662,51 @@
     updateAuthUI(false, null);
     initSupabase();
   </script>
+  <div id="gcma-password-box" style="max-width:520px;margin:24px auto;padding:16px;border:1px solid #334155;border-radius:8px;background:#0f172a;color:#f8fafc;font-family:sans-serif;">
+  <h3 style="margin:0 0 8px;font-size:16px;">Set / Change My Password</h3>
+  <p style="margin:0 0 12px;font-size:13px;color:#cbd5e1;">Enter a new password (at least 6 characters) for your currently signed-in account.</p>
+  <input id="gcma-new-password" type="password" placeholder="Enter new password" style="width:100%;padding:10px;margin-bottom:10px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#ffffff;box-sizing:border-box;" />
+  <button id="gcma-save-password-btn" type="button" style="padding:10px 16px;border:none;border-radius:6px;background:#d97706;color:#ffffff;font-weight:bold;cursor:pointer;">Save New Password</button>
+  <div id="gcma-password-status" style="margin-top:10px;font-size:13px;"></div>
+</div>
+
+<script>
+(function () {
+  const btn = document.getElementById("gcma-save-password-btn");
+  const input = document.getElementById("gcma-new-password");
+  const status = document.getElementById("gcma-password-status");
+  if (!btn || !input || !status) return;
+
+  btn.addEventListener("click", async function () {
+    const newPassword = input.value;
+    if (!newPassword || newPassword.length < 6) {
+      status.style.color = "#fca5a5";
+      status.textContent = "Password must be at least 6 characters.";
+      return;
+    }
+
+    const client = window.supabaseClient || window.sb || window.supabase;
+    if (!client || !client.auth || typeof client.auth.updateUser !== "function") {
+      status.style.color = "#fca5a5";
+      status.textContent = "Make sure you are signed in first, then refresh the page.";
+      return;
+    }
+
+    status.style.color = "#fde68a";
+    status.textContent = "Saving password...";
+
+    const { data, error } = await client.auth.updateUser({ password: newPassword });
+    if (error) {
+      status.style.color = "#fca5a5";
+      status.textContent = "Error: " + error.message;
+    } else {
+      input.value = "";
+      status.style.color = "#86efac";
+      status.textContent = "Password updated. You can now sign in with your email and this password.";
+    }
+  });
+})();
+</script>
+
 </body>
 </html>

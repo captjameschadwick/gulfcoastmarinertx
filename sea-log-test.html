@@ -2163,6 +2163,178 @@
   setInterval(applyDemoLock, 1200);
 })();
 </script>
+<script>
+(function () {
+  const ADMIN_EMAIL = "captjames@gulfcoastmarinertx.com";
+  const USERS_KEY = "gcma_admin_users_v1";
+
+  function getSb() {
+    return window.supabaseClient || window.sb || window.supabase || null;
+  }
+
+  function loadLocalUsers() {
+    try {
+      const raw = localStorage.getItem(USERS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveLocalUsers(list) {
+    try {
+      localStorage.setItem(USERS_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  async function getSignedInEmail() {
+    try {
+      const client = getSb();
+      if (client && client.auth && typeof client.auth.getUser === "function") {
+        const { data } = await client.auth.getUser();
+        if (data?.user?.email) return data.user.email.trim().toLowerCase();
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  async function registerCurrentUser() {
+    const email = await getSignedInEmail();
+    const client = getSb();
+    if (!email || !client || typeof client.from !== "function") return;
+
+    const nowIso = new Date().toISOString();
+    try {
+      const { data: existing } = await client
+        .from("user_access")
+        .select("*")
+        .eq("email", email)
+        .maybeSingle();
+
+      if (!existing) {
+        const isAdmin = email === ADMIN_EMAIL;
+        await client.from("user_access").upsert({
+          email,
+          plan: isAdmin ? "pro" : "base",
+          comped: isAdmin,
+          comp_expires_at: null,
+          active: true,
+          last_seen_at: nowIso
+        });
+      } else {
+        await client
+          .from("user_access")
+          .update({ last_seen_at: nowIso })
+          .eq("email", email);
+      }
+    } catch (_) {}
+  }
+
+  async function fetchAllUsers() {
+    const client = getSb();
+    if (client && typeof client.from === "function") {
+      try {
+        const { data, error } = await client
+          .from("user_access")
+          .select("*")
+          .order("last_seen_at", { ascending: false });
+        if (!error && Array.isArray(data)) {
+          saveLocalUsers(data);
+          return data;
+        }
+      } catch (_) {}
+    }
+    return loadLocalUsers();
+  }
+
+  function formatCompStatus(u) {
+    if (!u.comped) return "";
+    if (!u.comp_expires_at) return " · <span style='color:#86efac;'>Comped</span>";
+    const exp = new Date(u.comp_expires_at);
+    const activeComp = exp.getTime() > Date.now();
+    const label = exp.toLocaleDateString();
+    return activeComp
+      ? ` · <span style='color:#86efac;'>Comped until ${label}</span>`
+      : ` · <span style='color:#fca5a5;'>Comp expired ${label}</span>`;
+  }
+
+  async function renderCloudUsers() {
+    const email = await getSignedInEmail();
+    if (email !== ADMIN_EMAIL) return;
+
+    const list = document.getElementById("admin-users-list");
+    if (!list) return;
+
+    const users = await fetchAllUsers();
+    if (!users.length) {
+      list.innerHTML = "<div style='color:#94a3b8;'>No sign-ups recorded yet.</div>";
+      return;
+    }
+
+    list.innerHTML = users.map((u, idx) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;margin-top:6px;border-radius:5px;background:#0f172a;">
+        <div>
+          <strong>${u.email}</strong> —
+          <span style="color:#fbbf24;">${u.plan === "pro" ? "Captain Pro" : "Base Plan"}</span>
+          ${formatCompStatus(u)}
+          ${u.active === false ? " · <span style='color:#fca5a5;'>Disabled</span>" : " · <span style='color:#93c5fd;'>Active</span>"}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" data-comp-month="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#15803d;color:#fff;cursor:pointer;">Comp 1 Mo</button>
+          <button type="button" data-clear-comp="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#334155;color:#fff;cursor:pointer;">Clear Comp</button>
+          <button type="button" data-toggle-active="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#991b1b;color:#fff;cursor:pointer;">${u.active === false ? "Enable" : "Disable"}</button>
+        </div>
+      </div>
+    `).join("");
+
+    const client = getSb();
+
+    list.querySelectorAll("[data-comp-month]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const u = users[Number(btn.getAttribute("data-comp-month"))];
+        const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+        u.comped = true;
+        u.plan = "pro";
+        u.comp_expires_at = expires;
+        u.active = true;
+        if (client && typeof client.from === "function") {
+          await client.from("user_access").upsert(u);
+        }
+        renderCloudUsers();
+      });
+    });
+
+    list.querySelectorAll("[data-clear-comp]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const u = users[Number(btn.getAttribute("data-clear-comp"))];
+        u.comped = false;
+        u.comp_expires_at = null;
+        u.plan = "base";
+        if (client && typeof client.from === "function") {
+          await client.from("user_access").upsert(u);
+        }
+        renderCloudUsers();
+      });
+    });
+
+    list.querySelectorAll("[data-toggle-active]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const u = users[Number(btn.getAttribute("data-toggle-active"))];
+        u.active = u.active === false ? true : false;
+        if (client && typeof client.from === "function") {
+          await client.from("user_access").upsert(u);
+        }
+        renderCloudUsers();
+      });
+    });
+  }
+
+  registerCurrentUser().then(renderCloudUsers);
+  setInterval(() => {
+    registerCurrentUser().then(renderCloudUsers);
+  }, 4000);
+})();
+</script>
 
 </body>
 </html>

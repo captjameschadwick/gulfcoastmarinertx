@@ -1923,6 +1923,129 @@
   setInterval(checkAdminAccess, 2500);
 })();
 </script>
+  <script>
+(function () {
+  const ADMIN_EMAIL = "captjames@gulfcoastmarinertx.com";
+  const USERS_KEY = "gcma_admin_users_v1";
+  const TESTERS_KEY = "gcma_admin_testers_v1";
+
+  function loadList(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function getSignedInEmail() {
+    const bodyText = (document.body && document.body.innerText) || "";
+    const match = bodyText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    if (!bodyText.toLowerCase().includes("not signed in") && match) {
+      return match[0].toLowerCase();
+    }
+    return "";
+  }
+
+  function hasFullAppAccess(email) {
+    const clean = (email || "").trim().toLowerCase();
+    if (!clean) return false;
+    if (clean === ADMIN_EMAIL) return true;
+
+    const users = loadList(USERS_KEY);
+    const userRec = users.find(u => (u.email || "").toLowerCase() === clean);
+    if (userRec && userRec.active === false) return false;
+    if (userRec && (userRec.comped || userRec.plan === "pro" || userRec.plan === "base")) {
+      return true;
+    }
+
+    const testers = loadList(TESTERS_KEY);
+    return testers.some(t => (t.email || "").trim().toLowerCase() === clean);
+  }
+
+  function setDemoBanner(show) {
+    let banner = document.getElementById("gcma-demo-mode-banner");
+    if (!show) {
+      if (banner) banner.remove();
+      return;
+    }
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "gcma-demo-mode-banner";
+      banner.style.cssText = "position:sticky;top:0;z-index:9999;background:#7c2d12;color:#ffedd5;padding:10px 14px;text-align:center;font-family:sans-serif;font-size:13px;font-weight:bold;border-bottom:1px solid #fdba74;";
+      banner.textContent = "DEMO VIEW ONLY — Unapproved accounts can view the app only. Full access requires approval, comping, or a paid plan.";
+      document.body.prepend(banner);
+    }
+  }
+
+  function isProtectedControl(el) {
+    if (!el || el.closest("#gcma-master-admin-panel") || el.closest("#gcma-password-box")) return false;
+    const tag = el.tagName;
+    if (tag === "BUTTON") {
+      const txt = (el.textContent || "").trim().toLowerCase();
+      if (txt.includes("sign in") || txt.includes("sign out") || txt.includes("create account") || txt.includes("magic")) {
+        return false;
+      }
+      return true;
+    }
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
+      const type = (el.type || "").toLowerCase();
+      if (type === "email" || type === "password") return false;
+      return true;
+    }
+    return false;
+  }
+
+  async function applyDemoLock() {
+    let email = "";
+    try {
+      const client = window.supabaseClient || window.sb || window.supabase;
+      if (client && client.auth && typeof client.auth.getUser === "function") {
+        const { data } = await client.auth.getUser();
+        email = (data?.user?.email || "").trim().toLowerCase();
+      }
+    } catch (_) {}
+
+    if (!email) email = getSignedInEmail();
+
+    const fullAccess = hasFullAppAccess(email);
+    const demoOnly = Boolean(email) && !fullAccess;
+
+    setDemoBanner(demoOnly);
+
+    document.querySelectorAll("button, input, select, textarea").forEach(el => {
+      if (!isProtectedControl(el)) return;
+      if (demoOnly) {
+        if (!el.dataset.demoLocked) {
+          el.dataset.demoLocked = "1";
+          el.dataset.prevDisabled = el.disabled ? "1" : "0";
+        }
+        el.disabled = true;
+        el.style.opacity = "0.55";
+        el.style.cursor = "not-allowed";
+      } else if (el.dataset.demoLocked === "1") {
+        el.disabled = el.dataset.prevDisabled === "1";
+        el.style.opacity = "";
+        el.style.cursor = "";
+        delete el.dataset.demoLocked;
+        delete el.dataset.prevDisabled;
+      }
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    const target = e.target.closest("button, input, select, textarea");
+    if (target && target.dataset.demoLocked === "1") {
+      e.preventDefault();
+      e.stopPropagation();
+      alert("This account is in view-only Demo Mode. Ask the administrator for access or a plan to use app features.");
+    }
+  }, true);
+
+  applyDemoLock();
+  setInterval(applyDemoLock, 1200);
+})();
+</script>
 
 </body>
 </html>

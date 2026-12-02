@@ -1751,13 +1751,13 @@
   const ADMIN_EMAIL = "captjames@gulfcoastmarinertx.com";
   const USERS_KEY = "gcma_admin_users_v1";
   const TESTERS_KEY = "gcma_admin_testers_v1";
+  const MAX_TESTERS = 5;
   const panel = document.getElementById("gcma-master-admin-panel");
-  if (!panel) return;
 
   const defaultTesters = [
-    { name: "James Helms", email: "" },
-    { name: "Jacob Boatright", email: "" },
-    { name: "James Chadwick", email: ADMIN_EMAIL }
+    { name: "James Helms", email: "", plan: "pro" },
+    { name: "Jacob Boatright", email: "", plan: "pro" },
+    { name: "James Chadwick", email: ADMIN_EMAIL, plan: "pro" }
   ];
 
   function loadJson(key, fallback) {
@@ -1773,6 +1773,22 @@
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch (_) {}
+  }
+
+  function getNormalizedTesters() {
+    const raw = loadJson(TESTERS_KEY, defaultTesters);
+    const list = Array.isArray(raw) ? raw : defaultTesters;
+    return list.slice(0, MAX_TESTERS).map(t => ({
+      name: t.name || "Unnamed Tester",
+      email: (t.email || "").trim().toLowerCase(),
+      plan: t.plan === "base" ? "base" : "pro"
+    }));
+  }
+
+  function getTesterByEmail(email) {
+    const clean = (email || "").trim().toLowerCase();
+    if (!clean) return null;
+    return getNormalizedTesters().find(t => t.email && t.email === clean) || null;
   }
 
   function renderUsers() {
@@ -1808,6 +1824,7 @@
         if (users[i].comped) users[i].plan = "pro";
         saveJson(USERS_KEY, users);
         renderUsers();
+        enforcePlans();
       });
     });
 
@@ -1817,6 +1834,7 @@
         users[i].plan = users[i].plan === "pro" ? "base" : "pro";
         saveJson(USERS_KEY, users);
         renderUsers();
+        enforcePlans();
       });
     });
 
@@ -1826,24 +1844,56 @@
         users.splice(i, 1);
         saveJson(USERS_KEY, users);
         renderUsers();
+        enforcePlans();
       });
     });
   }
 
   function renderTesters() {
-    const testers = loadJson(TESTERS_KEY, defaultTesters);
+    const testers = getNormalizedTesters();
+    saveJson(TESTERS_KEY, testers);
+
     const list = document.getElementById("admin-testers-list");
+    const addBtn = document.getElementById("admin-add-tester-btn");
+    if (addBtn) {
+      addBtn.textContent = "Add Tester (" + testers.length + "/" + MAX_TESTERS + ")";
+      addBtn.disabled = testers.length >= MAX_TESTERS;
+      addBtn.style.opacity = testers.length >= MAX_TESTERS ? "0.6" : "1";
+    }
+
     if (!list) return;
     if (!testers.length) {
-      list.innerHTML = "<div style='color:#94a3b8;'>No beta testers listed.</div>";
+      list.innerHTML = "<div style='color:#94a3b8;'>No beta testers listed (0/" + MAX_TESTERS + ").</div>";
       return;
     }
-    list.innerHTML = testers.map((t, idx) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;margin-top:6px;border-radius:5px;background:#0f172a;">
-        <div><strong>${t.name}</strong>${t.email ? " (" + t.email + ")" : ""}</div>
-        <button type="button" data-del-tester="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#991b1b;color:#fff;cursor:pointer;">Remove</button>
-      </div>
-    `).join("");
+
+    list.innerHTML = `
+      <div style="font-size:12px;color:#cbd5e1;margin-bottom:6px;">Testers used: ${testers.length} of ${MAX_TESTERS}</div>
+      ${testers.map((t, idx) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;margin-top:6px;border-radius:5px;background:#0f172a;">
+          <div>
+            <strong>${t.name}</strong>${t.email ? " (" + t.email + ")" : ""} —
+            <span style="color:${t.plan === "base" ? "#93c5fd" : "#fbbf24"};">${t.plan === "base" ? "Base Plan" : "Captain Pro"}</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" data-tester-plan="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#0f766e;color:#fff;cursor:pointer;">
+              ${t.plan === "base" ? "Set Pro" : "Set Base"}
+            </button>
+            <button type="button" data-del-tester="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#991b1b;color:#fff;cursor:pointer;">Remove</button>
+          </div>
+        </div>
+      `).join("")}
+    `;
+
+    list.querySelectorAll("[data-tester-plan]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.getAttribute("data-tester-plan"));
+        testers[i].plan = testers[i].plan === "base" ? "pro" : "base";
+        saveJson(TESTERS_KEY, testers);
+        renderTesters();
+        enforcePlans();
+      });
+    });
 
     list.querySelectorAll("[data-del-tester]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1851,6 +1901,7 @@
         testers.splice(i, 1);
         saveJson(TESTERS_KEY, testers);
         renderTesters();
+        enforcePlans();
       });
     });
   }
@@ -1877,52 +1928,118 @@
     saveJson(USERS_KEY, users);
     if (emailInput) emailInput.value = "";
     renderUsers();
+    enforcePlans();
   });
 
   document.getElementById("admin-add-tester-btn")?.addEventListener("click", () => {
     const nameInput = document.getElementById("admin-tester-name");
     const emailInput = document.getElementById("admin-tester-email");
     const name = (nameInput?.value || "").trim();
-    const email = (emailInput?.value || "").trim();
+    const email = (emailInput?.value || "").trim().toLowerCase();
     if (!name) return;
 
-    const testers = loadJson(TESTERS_KEY, defaultTesters);
-    testers.push({ name, email });
+    const testers = getNormalizedTesters();
+    const existingIdx = email ? testers.findIndex(t => t.email === email) : -1;
+
+    if (existingIdx >= 0) {
+      testers[existingIdx] = { name, email, plan: testers[existingIdx].plan || "pro" };
+    } else {
+      if (testers.length >= MAX_TESTERS) {
+        alert("Maximum of " + MAX_TESTERS + " testers reached. Remove a tester first to add another.");
+        return;
+      }
+      testers.push({ name, email, plan: "pro" });
+    }
+
     saveJson(TESTERS_KEY, testers);
     if (nameInput) nameInput.value = "";
     if (emailInput) emailInput.value = "";
     renderTesters();
+    enforcePlans();
   });
 
-  async function checkAdminAccess() {
-    let signedInEmail = "";
+  function findViewModeSelect() {
+    const selects = Array.from(document.querySelectorAll("select"));
+    return selects.find(sel => {
+      const opts = Array.from(sel.options || []).map(o => (o.textContent || o.value || "").toLowerCase());
+      return opts.some(t => t.includes("base") || t.includes("basic")) && opts.some(t => t.includes("pro"));
+    }) || null;
+  }
+
+  function setSelectTier(viewSelect, tier) {
+    if (!viewSelect) return;
+    const target = Array.from(viewSelect.options).find(o => {
+      const txt = (o.textContent || o.value || "").toLowerCase();
+      return tier === "pro" ? txt.includes("pro") : (txt.includes("base") || txt.includes("basic"));
+    });
+    if (target && viewSelect.value !== target.value) {
+      viewSelect.value = target.value;
+      viewSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+
+  async function getCurrentEmail() {
     try {
       const client = window.supabaseClient || window.sb || window.supabase;
       if (client && client.auth && typeof client.auth.getUser === "function") {
         const { data } = await client.auth.getUser();
-        signedInEmail = (data?.user?.email || "").toLowerCase();
+        if (data?.user?.email) return data.user.email.trim().toLowerCase();
       }
     } catch (_) {}
 
-    if (!signedInEmail && document.body && document.body.innerText) {
-      if (document.body.innerText.toLowerCase().includes(ADMIN_EMAIL)) {
-        signedInEmail = ADMIN_EMAIL;
+    const bodyText = (document.body && document.body.innerText) || "";
+    const match = bodyText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    if (!bodyText.toLowerCase().includes("not signed in") && match) {
+      return match[0].toLowerCase();
+    }
+    return "";
+  }
+
+  async function enforcePlans() {
+    const email = await getCurrentEmail();
+
+    if (panel) {
+      if (email === ADMIN_EMAIL) {
+        panel.style.display = "block";
+        renderUsers();
+        renderTesters();
+      } else {
+        panel.style.display = "none";
       }
     }
 
-    if (signedInEmail === ADMIN_EMAIL) {
-      panel.style.display = "block";
-      renderUsers();
-      renderTesters();
+    const viewSelect = findViewModeSelect();
+    if (!viewSelect || !email) return;
+
+    if (email === ADMIN_EMAIL) {
+      viewSelect.disabled = false;
+      return;
+    }
+
+    const tester = getTesterByEmail(email);
+    if (tester) {
+      setSelectTier(viewSelect, tester.plan === "base" ? "base" : "pro");
+      viewSelect.disabled = true;
+      viewSelect.title = "Tester plan controlled by Master Admin";
+      return;
+    }
+
+    const users = loadJson(USERS_KEY, []);
+    const userRec = users.find(u => (u.email || "").toLowerCase() === email);
+    if (userRec && (userRec.comped || userRec.plan === "pro")) {
+      setSelectTier(viewSelect, "pro");
+      viewSelect.disabled = false;
     } else {
-      panel.style.display = "none";
+      setSelectTier(viewSelect, "base");
+      viewSelect.disabled = true;
     }
   }
 
-  checkAdminAccess();
-  setInterval(checkAdminAccess, 2500);
+  enforcePlans();
+  setInterval(enforcePlans, 1200);
 })();
 </script>
+
   <script>
 (function () {
   const ADMIN_EMAIL = "captjames@gulfcoastmarinertx.com";

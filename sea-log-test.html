@@ -527,7 +527,7 @@
     }
 
     @media print {
-      .disclaimer-bar, header.app-header, nav.top-nav, .auth-box, .no-print, footer.app-footer {
+      .disclaimer-bar, header.app-header, nav.top-nav, .auth-box, .no-print, footer.app-footer, #gcma-password-box, #gcma-master-admin-panel, #gcma-demo-mode-banner {
         display: none !important;
       }
       body {
@@ -915,6 +915,57 @@
         </div>
       </div>
     </section>
+
+    <section id="gcma-password-box" class="no-print" style="max-width:520px;margin:24px auto;padding:16px;border:1px solid #334155;border-radius:8px;background:#0f172a;color:#f8fafc;">
+      <h3 style="margin:0 0 8px;font-size:16px;color:#ffffff;">Set / Change My Password</h3>
+      <p style="margin:0 0 12px;font-size:13px;color:#cbd5e1;">Enter a new password (at least 6 characters) for your currently signed-in account.</p>
+      <input id="gcma-new-password" type="password" placeholder="Enter new password" style="width:100%;padding:10px;margin-bottom:10px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#ffffff;box-sizing:border-box;" />
+      <button id="gcma-save-password-btn" type="button" style="padding:10px 16px;border:none;border-radius:6px;background:#d97706;color:#ffffff;font-weight:bold;cursor:pointer;">Save New Password</button>
+      <div id="gcma-password-status" style="margin-top:10px;font-size:13px;"></div>
+    </section>
+
+    <section id="gcma-master-admin-panel" class="no-print" style="display:none;max-width:760px;margin:24px auto;padding:18px;border:2px solid #d97706;border-radius:8px;background:#0f172a;color:#f8fafc;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0;font-size:18px;color:#fbbf24;">Master Admin Controls</h2>
+          <div style="font-size:12px;color:#cbd5e1;">Restricted to captjames@gulfcoastmarinertx.com</div>
+        </div>
+        <span id="gcma-admin-status" style="font-size:12px;color:#86efac;">Active</span>
+      </div>
+
+      <div id="gcma-who-logged-in" style="padding:8px 10px;margin-bottom:14px;border-radius:6px;background:#1e293b;color:#f8fafc;font-size:13px;border:1px solid #334155;">
+        Signed in as: <span style="color:#94a3b8;">Not signed in</span>
+      </div>
+
+      <div style="margin-bottom:18px;padding:12px;border:1px solid #334155;border-radius:6px;background:#1e293b;">
+        <h3 style="margin:0 0 10px;font-size:15px;color:#ffffff;">User Accounts, Access &amp; Comped Accounts</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px;">
+          <input id="admin-user-email" type="email" placeholder="User email" style="padding:8px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;" />
+          <select id="admin-user-plan" style="padding:8px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;">
+            <option value="base">Base Plan</option>
+            <option value="pro">Captain Pro</option>
+          </select>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px;color:#f8fafc;">
+            <input id="admin-user-comped" type="checkbox" /> Comped Account
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px;color:#f8fafc;">
+            <input id="admin-user-active" type="checkbox" checked /> Access Enabled
+          </label>
+        </div>
+        <button id="admin-save-user-btn" type="button" style="padding:8px 14px;border:none;border-radius:5px;background:#d97706;color:#fff;font-weight:bold;cursor:pointer;">Save / Update User</button>
+        <div id="admin-users-list" style="margin-top:12px;font-size:13px;"></div>
+      </div>
+
+      <div style="padding:12px;border:1px solid #334155;border-radius:6px;background:#1e293b;">
+        <h3 style="margin:0 0 10px;font-size:15px;color:#ffffff;">Beta Testers</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <input id="admin-tester-name" type="text" placeholder="Tester name" style="flex:1;min-width:160px;padding:8px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;" />
+          <input id="admin-tester-email" type="email" placeholder="Tester email (optional)" style="flex:1;min-width:180px;padding:8px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;" />
+          <button id="admin-add-tester-btn" type="button" style="padding:8px 14px;border:none;border-radius:5px;background:#2563eb;color:#fff;font-weight:bold;cursor:pointer;">Add Tester</button>
+        </div>
+        <div id="admin-testers-list" style="font-size:13px;"></div>
+      </div>
+    </section>
   </main>
 
   <footer class="app-footer">
@@ -931,7 +982,17 @@
     const SUPABASE_URL = "https://lxzasdvrgiuhcljfvtcf.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_AC2kc-C9_o0dyDTF8j5sfw_sZaOBpPy";
 
+    const ADMIN_EMAIL = "captjames@gulfcoastmarinertx.com";
     const STORAGE_KEY = "gcma_sea_service_logbook_v1";
+    const USERS_KEY = "gcma_admin_users_v1";
+    const TESTERS_KEY = "gcma_admin_testers_v1";
+    const MAX_TESTERS = 5;
+
+    const DEFAULT_TESTERS = [
+      { name: "James Helms", email: "", plan: "pro" },
+      { name: "Jacob Boatright", email: "", plan: "pro" },
+      { name: "James Chadwick", email: ADMIN_EMAIL, plan: "pro" }
+    ];
 
     const DEFAULT_STATE = {
       plan: "basic",
@@ -999,6 +1060,14 @@
     let state = loadState();
     let supabaseClient = null;
     let currentUser = null;
+    let adminUsersCache = loadJson(USERS_KEY, []);
+    let lastUsersSig = "";
+    let lastTestersSig = "";
+    let isAccessSyncing = false;
+
+    function normalizeEmail(val) {
+      return String(val || "").trim().toLowerCase();
+    }
 
     function hasRealSupabaseKey() {
       return Boolean(
@@ -1008,6 +1077,21 @@
         !SUPABASE_ANON_KEY.includes("REPLACE_WITH_YOUR_REAL_SUPABASE_ANON_KEY") &&
         !SUPABASE_ANON_KEY.includes("demo_key_placeholder")
       );
+    }
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function saveJson(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (_) {}
     }
 
     function loadState() {
@@ -1022,7 +1106,7 @@
           entries: Array.isArray(parsed.entries) ? parsed.entries : structuredClone(DEFAULT_STATE.entries),
           credentials: Array.isArray(parsed.credentials) ? parsed.credentials : structuredClone(DEFAULT_STATE.credentials)
         };
-      } catch (e) {
+      } catch (_) {
         return structuredClone(DEFAULT_STATE);
       }
     }
@@ -1030,46 +1114,100 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn("Local storage save issue:", e);
-      }
+      } catch (_) {}
+    }
+
+    function getNormalizedTesters() {
+      const raw = loadJson(TESTERS_KEY, DEFAULT_TESTERS);
+      const list = Array.isArray(raw) ? raw : DEFAULT_TESTERS;
+      return list.slice(0, MAX_TESTERS).map(t => ({
+        name: t.name || "Unnamed Tester",
+        email: normalizeEmail(t.email),
+        plan: t.plan === "base" ? "base" : "pro"
+      }));
+    }
+
+    function getTesterByEmail(email) {
+      const clean = normalizeEmail(email);
+      if (!clean) return null;
+      return getNormalizedTesters().find(t => t.email && t.email === clean) || null;
+    }
+
+    function getActiveEmail() {
+      if (currentUser && currentUser.email) return normalizeEmail(currentUser.email);
+      return "";
+    }
+
+    function isCompActive(rec) {
+      if (!rec || !rec.comped) return false;
+      if (!rec.comp_expires_at) return true;
+      return new Date(rec.comp_expires_at).getTime() > Date.now();
+    }
+
+    function isAccountApproved(email, usersList = adminUsersCache) {
+      const clean = normalizeEmail(email);
+      if (!clean) return false;
+      if (clean === ADMIN_EMAIL) return true;
+      if (getTesterByEmail(clean)) return true;
+
+      const rec = (usersList || []).find(u => normalizeEmail(u.email) === clean);
+      if (!rec) return false;
+      if (rec.active === false) return false;
+      if (isCompActive(rec)) return true;
+      if (rec.plan === "pro") return true;
+      if (rec.approved === true) return true;
+      return false;
     }
 
     async function initSupabase() {
       if (!hasRealSupabaseKey()) {
         updateAuthUI(false, null);
+        renderAll();
+        await syncAccessAndLocks(true);
         return;
       }
+
       try {
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         window.supabaseClient = supabaseClient;
+
         const { data: { session } } = await supabaseClient.auth.getSession();
         currentUser = session?.user || null;
+
         if (currentUser) {
-          state.userEmail = currentUser.email || state.userEmail;
+          state.userEmail = currentUser.email || "";
           saveState();
           await syncFromSupabase();
           updateAuthUI(true, currentUser.email);
         } else {
+          state.userEmail = "";
+          saveState();
           updateAuthUI(false, null);
         }
+
         renderAll();
+        await syncAccessAndLocks(true);
 
         supabaseClient.auth.onAuthStateChange(async (_event, newSession) => {
           currentUser = newSession?.user || null;
           if (currentUser) {
-            state.userEmail = currentUser.email || state.userEmail;
+            state.userEmail = currentUser.email || "";
             saveState();
             await syncFromSupabase();
             updateAuthUI(true, currentUser.email);
           } else {
+            state.userEmail = "";
+            saveState();
             updateAuthUI(false, null);
           }
           renderAll();
+          await syncAccessAndLocks(true);
         });
-      } catch (err) {
-        console.warn("Supabase init fallback to local:", err);
+      } catch (_) {
+        currentUser = null;
         updateAuthUI(false, null);
+        renderAll();
+        await syncAccessAndLocks(true);
       }
     }
 
@@ -1106,10 +1244,10 @@
         pill.textContent = "Local Demo Mode";
         pill.classList.add("local");
         heading.textContent = "Not signed in (Demo Mode)";
-        text.textContent = "Data is saving locally on this device until your Supabase anon key is added.";
+        text.textContent = "Data is saving locally on this device.";
         formFields.style.display = "flex";
         signedInActions.style.display = "none";
-        helper.innerHTML = 'Placeholder key active. In Supabase go to <strong>Project Settings &rarr; API / API Keys</strong>, copy your <strong>anon / publishable</strong> key, and paste it into <code>SUPABASE_ANON_KEY</code> in <code>index.html</code>.';
+        helper.textContent = "Sign in with your account to sync data.";
       }
     }
 
@@ -1120,11 +1258,8 @@
         alert("Enter both your email and password to sign in.");
         return;
       }
-      state.userEmail = email;
-      saveState();
-
       if (!hasRealSupabaseKey() || !supabaseClient) {
-        alert("Cannot sign in yet: paste your real Supabase anon key into SUPABASE_ANON_KEY in index.html first.");
+        alert("Supabase client is not initialized.");
         return;
       }
 
@@ -1134,10 +1269,13 @@
         return;
       }
       currentUser = data.user || null;
+      state.userEmail = currentUser?.email || email;
+      saveState();
       document.getElementById("authPasswordInput").value = "";
       await syncFromSupabase();
       updateAuthUI(Boolean(currentUser), currentUser?.email || email);
       renderAll();
+      await syncAccessAndLocks(true);
     }
 
     async function signUpWithPassword() {
@@ -1147,11 +1285,8 @@
         alert("Enter an email and a password of at least 6 characters to create an account.");
         return;
       }
-      state.userEmail = email;
-      saveState();
-
       if (!hasRealSupabaseKey() || !supabaseClient) {
-        alert("Cannot create account yet: paste your real Supabase anon key into SUPABASE_ANON_KEY in index.html first.");
+        alert("Supabase client is not initialized.");
         return;
       }
 
@@ -1163,9 +1298,12 @@
       document.getElementById("authPasswordInput").value = "";
       if (data.session?.user) {
         currentUser = data.session.user;
+        state.userEmail = currentUser.email || email;
+        saveState();
         await syncFromSupabase();
         updateAuthUI(true, currentUser.email);
         renderAll();
+        await syncAccessAndLocks(true);
         alert("Account created and signed in!");
       } else {
         alert("Account created! Check your email if confirmation is required, then click Sign In.");
@@ -1178,11 +1316,8 @@
         alert("Enter your email address first.");
         return;
       }
-      state.userEmail = email;
-      saveState();
-
       if (!hasRealSupabaseKey() || !supabaseClient) {
-        alert("Cannot send magic link yet: paste your real Supabase anon key into SUPABASE_ANON_KEY in index.html first.");
+        alert("Supabase client is not initialized.");
         return;
       }
 
@@ -1199,9 +1334,12 @@
         await supabaseClient.auth.signOut();
       }
       currentUser = null;
+      state.userEmail = "";
+      saveState();
       document.getElementById("authPasswordInput").value = "";
       updateAuthUI(false, null);
       renderAll();
+      await syncAccessAndLocks(true);
     }
 
     async function syncFromSupabase() {
@@ -1211,7 +1349,7 @@
           .from("gcma_profiles")
           .select("plan, email")
           .eq("id", currentUser.id)
-          .single();
+          .maybeSingle();
 
         if (!profile) {
           await supabaseClient.from("gcma_profiles").upsert({
@@ -1243,9 +1381,7 @@
           state.entries = dbEntries;
         }
         saveState();
-      } catch (e) {
-        console.warn("Sync warning:", e);
-      }
+      } catch (_) {}
     }
 
     function switchTab(tabName) {
@@ -1275,7 +1411,6 @@
       const grt = parseFloat(document.getElementById("vesselGrt").value) || 0;
       const propulsion = document.getElementById("vesselPropulsion").value.trim();
       const maintNotes = document.getElementById("vesselMaintNotes").value.trim();
-
       if (!name) return;
 
       const newVessel = {
@@ -1306,7 +1441,7 @@
       renderAll();
     }
 
-    async function deleteVessel(id) {
+    function deleteVessel(id) {
       state.vessels = state.vessels.filter(v => v.id !== id);
       saveState();
       renderAll();
@@ -1319,7 +1454,6 @@
       const waters = document.getElementById("entryWaters").value;
       const vesselId = document.getElementById("entryVessel").value;
       const notes = document.getElementById("entryRoleNotes").value.trim();
-
       if (!entryDate || daysLogged <= 0) return;
 
       const newEntry = {
@@ -1399,33 +1533,19 @@
       for (const entry of state.entries) {
         const d = Number(entry.days_logged) || 0;
         totalDays += d;
-        if (byWaters[entry.waters] !== undefined) {
-          byWaters[entry.waters] += d;
-        }
-        if (entry.waters === "Near Coastal" || entry.waters === "Ocean") {
-          coastalOceanDays += d;
-        } else {
-          inlandGlDays += d;
-        }
+        if (byWaters[entry.waters] !== undefined) byWaters[entry.waters] += d;
+        if (entry.waters === "Near Coastal" || entry.waters === "Ocean") coastalOceanDays += d;
+        else inlandGlDays += d;
+
         const vessel = getVesselById(entry.vessel_id);
-        if (vessel && Number(vessel.grt) > maxLoggedGrt) {
-          maxLoggedGrt = Number(vessel.grt);
-        }
+        if (vessel && Number(vessel.grt) > maxLoggedGrt) maxLoggedGrt = Number(vessel.grt);
       }
 
       for (const v of state.vessels) {
-        if (Number(v.grt) > maxLoggedGrt) {
-          maxLoggedGrt = Number(v.grt);
-        }
+        if (Number(v.grt) > maxLoggedGrt) maxLoggedGrt = Number(v.grt);
       }
 
-      return {
-        totalDays,
-        coastalOceanDays,
-        inlandGlDays,
-        maxLoggedGrt,
-        byWaters
-      };
+      return { totalDays, coastalOceanDays, inlandGlDays, maxLoggedGrt, byWaters };
     }
 
     function renderAll() {
@@ -1469,9 +1589,7 @@
 
       document.getElementById("proToolsLocked").style.display = pro ? "none" : "block";
       document.getElementById("proToolsUnlocked").style.display = pro ? "block" : "none";
-      if (!pro) {
-        document.getElementById("cg719WorksheetCard").style.display = "none";
-      }
+      if (!pro) document.getElementById("cg719WorksheetCard").style.display = "none";
 
       const logBody = document.getElementById("logbookTableBody");
       if (!state.entries.length) {
@@ -1492,8 +1610,7 @@
         }).join("");
       }
 
-      const fleetSummary = document.getElementById("fleetSummaryStats");
-      fleetSummary.innerHTML = `
+      document.getElementById("fleetSummaryStats").innerHTML = `
         <div class="alert-banner alert-ok">
           <strong>Highest Recorded Tonnage:</strong> ${metrics.maxLoggedGrt} GRT across ${state.vessels.length} registered vessel(s).
         </div>
@@ -1658,767 +1775,77 @@
         .replace(/'/g, "&#39;");
     }
 
-    document.getElementById("entryDate").value = new Date().toISOString().slice(0, 10);
-    renderAll();
-    updateAuthUI(false, null);
-    initSupabase();
-  </script>
+    // Password updater
+    (function initPasswordUpdater() {
+      const btn = document.getElementById("gcma-save-password-btn");
+      const input = document.getElementById("gcma-new-password");
+      const status = document.getElementById("gcma-password-status");
+      if (!btn || !input || !status) return;
 
-  <div id="gcma-password-box" style="max-width:520px;margin:24px auto;padding:16px;border:1px solid #334155;border-radius:8px;background:#0f172a;color:#f8fafc;font-family:sans-serif;">
-    <h3 style="margin:0 0 8px;font-size:16px;">Set / Change My Password</h3>
-    <p style="margin:0 0 12px;font-size:13px;color:#cbd5e1;">Enter a new password (at least 6 characters) for your currently signed-in account.</p>
-    <input id="gcma-new-password" type="password" placeholder="Enter new password" style="width:100%;padding:10px;margin-bottom:10px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#ffffff;box-sizing:border-box;" />
-    <button id="gcma-save-password-btn" type="button" style="padding:10px 16px;border:none;border-radius:6px;background:#d97706;color:#ffffff;font-weight:bold;cursor:pointer;">Save New Password</button>
-    <div id="gcma-password-status" style="margin-top:10px;font-size:13px;"></div>
-  </div>
-
-  <script>
-  (function () {
-    const btn = document.getElementById("gcma-save-password-btn");
-    const input = document.getElementById("gcma-new-password");
-    const status = document.getElementById("gcma-password-status");
-    if (!btn || !input || !status) return;
-
-    btn.addEventListener("click", async function () {
-      const newPassword = input.value;
-      if (!newPassword || newPassword.length < 6) {
-        status.style.color = "#fca5a5";
-        status.textContent = "Password must be at least 6 characters.";
-        return;
-      }
-
-      const client = window.supabaseClient || window.sb || window.supabase;
-      if (!client || !client.auth || typeof client.auth.updateUser !== "function") {
-        status.style.color = "#fca5a5";
-        status.textContent = "Make sure you are signed in first, then refresh the page.";
-        return;
-      }
-
-      status.style.color = "#fde68a";
-      status.textContent = "Saving password...";
-
-      const { error } = await client.auth.updateUser({ password: newPassword });
-      if (error) {
-        status.style.color = "#fca5a5";
-        status.textContent = "Error: " + error.message;
-      } else {
-        input.value = "";
-        status.style.color = "#86efac";
-        status.textContent = "Password updated. You can now sign in with your email and this password.";
-      }
-    });
-  })();
-  </script>
-
-  <div id="gcma-master-admin-panel" style="display:none;max-width:760px;margin:24px auto;padding:18px;border:2px solid #d97706;border-radius:8px;background:#0f172a;color:#f8fafc;font-family:sans-serif;">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-      <div>
-        <h2 style="margin:0;font-size:18px;color:#fbbf24;">Master Admin Controls</h2>
-        <div style="font-size:12px;color:#cbd5e1;">Restricted to captjames@gulfcoastmarinertx.com</div>
-      </div>
-      <span id="gcma-admin-status" style="font-size:12px;color:#86efac;">Active</span>
-    </div>
-
-    <div id="gcma-who-logged-in" style="padding:8px 10px;margin-bottom:14px;border-radius:6px;background:#1e293b;color:#f8fafc;font-size:13px;border:1px solid #334155;">
-      Signed in as: <span style="color:#94a3b8;">Checking session...</span>
-    </div>
-
-    <div style="margin-bottom:18px;padding:12px;border:1px solid #334155;border-radius:6px;background:#1e293b;">
-      <h3 style="margin:0 0 10px;font-size:15px;">User Accounts, Access &amp; Comped Accounts</h3>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px;">
-        <input id="admin-user-email" type="email" placeholder="User email" style="padding:8px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;" />
-        <select id="admin-user-plan" style="padding:8px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;">
-          <option value="base">Base Plan</option>
-          <option value="pro">Captain Pro</option>
-        </select>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px;color:#f8fafc;">
-          <input id="admin-user-comped" type="checkbox" /> Comped Account
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px;color:#f8fafc;">
-          <input id="admin-user-active" type="checkbox" checked /> Access Enabled
-        </label>
-      </div>
-      <button id="admin-save-user-btn" type="button" style="padding:8px 14px;border:none;border-radius:5px;background:#d97706;color:#fff;font-weight:bold;cursor:pointer;">Save / Update User</button>
-      <div id="admin-users-list" style="margin-top:12px;font-size:13px;"></div>
-    </div>
-
-    <div style="padding:12px;border:1px solid #334155;border-radius:6px;background:#1e293b;">
-      <h3 style="margin:0 0 10px;font-size:15px;">Beta Testers</h3>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <input id="admin-tester-name" type="text" placeholder="Tester name" style="flex:1;min-width:160px;padding:8px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;" />
-        <input id="admin-tester-email" type="email" placeholder="Tester email (optional)" style="flex:1;min-width:180px;padding:8px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;" />
-        <button id="admin-add-tester-btn" type="button" style="padding:8px 14px;border:none;border-radius:5px;background:#2563eb;color:#fff;font-weight:bold;cursor:pointer;">Add Tester</button>
-      </div>
-      <div id="admin-testers-list" style="font-size:13px;"></div>
-    </div>
-  </div>
-
-  <script>
-  (function () {
-    const ADMIN_EMAIL = "captjames@gulfcoastmarinertx.com";
-    const USERS_KEY = "gcma_admin_users_v1";
-    const TESTERS_KEY = "gcma_admin_testers_v1";
-    const MAX_TESTERS = 5;
-
-    const panel = document.getElementById("gcma-master-admin-panel");
-    const whoBanner = document.getElementById("gcma-who-logged-in");
-
-    let lastUsersSignature = "";
-    let lastTestersSignature = "";
-    let isSyncing = false;
-
-    const defaultTesters = [
-      { name: "James Helms", email: "", plan: "pro" },
-      { name: "Jacob Boatright", email: "", plan: "pro" },
-      { name: "James Chadwick", email: ADMIN_EMAIL, plan: "pro" }
-    ];
-
-    function getSb() {
-      if (window.supabaseClient && typeof window.supabaseClient.from === "function") return window.supabaseClient;
-      if (window.sb && typeof window.sb.from === "function") return window.sb;
-      if (window.supabase && typeof window.supabase.from === "function") return window.supabase;
-      return null;
-    }
-
-    function loadJson(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch (_) {
-        return fallback;
-      }
-    }
-
-    function saveJson(key, value) {
-      try {
-        localStorage.setItem(key, JSON.stringify(value));
-      } catch (_) {}
-    }
-
-    function getNormalizedTesters() {
-      const raw = loadJson(TESTERS_KEY, defaultTesters);
-      const list = Array.isArray(raw) ? raw : defaultTesters;
-      return list.slice(0, MAX_TESTERS).map(t => ({
-        name: t.name || "Unnamed Tester",
-        email: (t.email || "").trim().toLowerCase(),
-        plan: t.plan === "base" ? "base" : "pro"
-      }));
-    }
-
-    function getTesterByEmail(email) {
-      const clean = (email || "").trim().toLowerCase();
-      if (!clean) return null;
-      return getNormalizedTesters().find(t => t.email && t.email === clean) || null;
-    }
-
-    async function getCurrentEmail() {
-      try {
-        const client = getSb();
-        if (client && client.auth) {
-          if (typeof client.auth.getSession === "function") {
-            const { data } = await client.auth.getSession();
-            if (data?.session?.user?.email) return data.session.user.email.trim().toLowerCase();
-          }
-          if (typeof client.auth.getUser === "function") {
-            const { data } = await client.auth.getUser();
-            if (data?.user?.email) return data.user.email.trim().toLowerCase();
-          }
-        }
-      } catch (_) {}
-
-      const statusText = (document.getElementById("authStatusText")?.textContent || "").trim().toLowerCase();
-      if (statusText.includes("@")) return statusText;
-      if (window.state && window.state.userEmail) return String(window.state.userEmail).trim().toLowerCase();
-      return "";
-    }
-
-    function updateWhoLoggedInBanner(email) {
-      if (!whoBanner) return;
-      const nextHtml = email
-        ? `Signed in as: <strong>${escapeHtml(email)}</strong>`
-        : `Signed in as: <span style="color:#94a3b8;">Not signed in</span>`;
-      if (whoBanner.innerHTML !== nextHtml) {
-        whoBanner.innerHTML = nextHtml;
-      }
-    }
-
-    async function upsertUserToCloud(userRec) {
-      const client = getSb();
-      if (!client || typeof client.from !== "function") return;
-      try {
-        await client.from("user_access").upsert({
-          email: userRec.email,
-          plan: userRec.plan === "pro" ? "pro" : "base",
-          comped: Boolean(userRec.comped),
-          comp_expires_at: userRec.comp_expires_at || null,
-          active: userRec.active === false ? false : true,
-          last_seen_at: userRec.last_seen_at || new Date().toISOString()
-        });
-      } catch (_) {}
-    }
-
-    async function registerSignedInUser(email) {
-      if (!email) return;
-      const nowIso = new Date().toISOString();
-      const users = loadJson(USERS_KEY, []);
-      const idx = users.findIndex(u => (u.email || "").toLowerCase() === email);
-
-      let record;
-      if (idx === -1) {
-        record = {
-          email,
-          plan: email === ADMIN_EMAIL ? "pro" : "base",
-          comped: email === ADMIN_EMAIL,
-          comp_expires_at: null,
-          active: true,
-          last_seen_at: nowIso
-        };
-        users.unshift(record);
-      } else {
-        record = { ...users[idx], last_seen_at: nowIso };
-        users[idx] = record;
-      }
-      saveJson(USERS_KEY, users);
-
-      const client = getSb();
-      if (client) {
-        try {
-          const { data: existing } = await client
-            .from("user_access")
-            .select("*")
-            .eq("email", email)
-            .maybeSingle();
-
-          if (!existing) {
-            await upsertUserToCloud(record);
-          } else {
-            await client
-              .from("user_access")
-              .update({ last_seen_at: nowIso })
-              .eq("email", email);
-          }
-        } catch (_) {}
-      }
-    }
-
-    async function loadUsersForAdmin() {
-      const client = getSb();
-      if (client) {
-        try {
-          const { data, error } = await client
-            .from("user_access")
-            .select("*")
-            .order("last_seen_at", { ascending: false });
-          if (!error && Array.isArray(data)) {
-            saveJson(USERS_KEY, data);
-            return data;
-          }
-        } catch (_) {}
-      }
-      return loadJson(USERS_KEY, []);
-    }
-
-    function formatCompStatus(u) {
-      if (!u.comped) return "";
-      if (!u.comp_expires_at) return " · <span style='color:#86efac;'>Comped</span>";
-      const exp = new Date(u.comp_expires_at);
-      const activeComp = exp.getTime() > Date.now();
-      const label = exp.toLocaleDateString();
-      return activeComp
-        ? ` · <span style='color:#86efac;'>Comped until ${label}</span>`
-        : ` · <span style='color:#fca5a5;'>Comp expired ${label}</span>`;
-    }
-
-    function renderUsersList(users, force = false) {
-      const list = document.getElementById("admin-users-list");
-      if (!list) return;
-
-      const sig = JSON.stringify(users);
-      if (!force && sig === lastUsersSignature) return;
-      lastUsersSignature = sig;
-
-      if (!users.length) {
-        list.innerHTML = "<div style='color:#94a3b8;'>No user records saved yet.</div>";
-        return;
-      }
-
-      list.innerHTML = users.map((u, idx) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;margin-top:6px;border-radius:5px;background:#0f172a;">
-          <div>
-            <strong>${escapeHtml(u.email)}</strong> —
-            <span style="color:#fbbf24;">${u.plan === "pro" ? "Captain Pro" : "Base Plan"}</span>
-            ${formatCompStatus(u)}
-            ${u.active === false ? " · <span style='color:#fca5a5;'>Disabled</span>" : " · <span style='color:#93c5fd;'>Active</span>"}
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" data-comp-month="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#15803d;color:#fff;cursor:pointer;">Comp 1 Mo</button>
-            <button type="button" data-toggle-plan="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#475569;color:#fff;cursor:pointer;">${u.plan === "pro" ? "Set Base" : "Set Pro"}</button>
-            <button type="button" data-toggle-active="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#991b1b;color:#fff;cursor:pointer;">${u.active === false ? "Enable" : "Disable"}</button>
-            <button type="button" data-del-user="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#334155;color:#fff;cursor:pointer;">Remove</button>
-          </div>
-        </div>
-      `).join("");
-
-      list.querySelectorAll("[data-comp-month]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const i = Number(btn.getAttribute("data-comp-month"));
-          const current = loadJson(USERS_KEY, users);
-          current[i].comped = true;
-          current[i].plan = "pro";
-          current[i].comp_expires_at = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-          current[i].active = true;
-          saveJson(USERS_KEY, current);
-          await upsertUserToCloud(current[i]);
-          renderUsersList(current, true);
-          await syncAccessAndLocks(true);
-        });
-      });
-
-      list.querySelectorAll("[data-toggle-plan]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const i = Number(btn.getAttribute("data-toggle-plan"));
-          const current = loadJson(USERS_KEY, users);
-          current[i].plan = current[i].plan === "pro" ? "base" : "pro";
-          if (current[i].plan === "base") {
-            current[i].comped = false;
-            current[i].comp_expires_at = null;
-          }
-          saveJson(USERS_KEY, current);
-          await upsertUserToCloud(current[i]);
-          renderUsersList(current, true);
-          await syncAccessAndLocks(true);
-        });
-      });
-
-      list.querySelectorAll("[data-toggle-active]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const i = Number(btn.getAttribute("data-toggle-active"));
-          const current = loadJson(USERS_KEY, users);
-          current[i].active = current[i].active === false ? true : false;
-          saveJson(USERS_KEY, current);
-          await upsertUserToCloud(current[i]);
-          renderUsersList(current, true);
-          await syncAccessAndLocks(true);
-        });
-      });
-
-      list.querySelectorAll("[data-del-user]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const i = Number(btn.getAttribute("data-del-user"));
-          const current = loadJson(USERS_KEY, users);
-          const removed = current[i];
-          current.splice(i, 1);
-          saveJson(USERS_KEY, current);
-          const client = getSb();
-          if (client && removed?.email) {
-            try {
-              await client.from("user_access").delete().eq("email", removed.email);
-            } catch (_) {}
-          }
-          renderUsersList(current, true);
-          await syncAccessAndLocks(true);
-        });
-      });
-    }
-
-    function renderTestersList(force = false) {
-      const testers = getNormalizedTesters();
-      const sig = JSON.stringify(testers);
-      const list = document.getElementById("admin-testers-list");
-      const addBtn = document.getElementById("admin-add-tester-btn");
-
-      if (addBtn) {
-        const nextLabel = "Add Tester (" + testers.length + "/" + MAX_TESTERS + ")";
-        if (addBtn.textContent !== nextLabel) addBtn.textContent = nextLabel;
-        addBtn.disabled = testers.length >= MAX_TESTERS;
-        addBtn.style.opacity = testers.length >= MAX_TESTERS ? "0.6" : "1";
-      }
-
-      if (!list) return;
-      if (!force && sig === lastTestersSignature) return;
-      lastTestersSignature = sig;
-
-      saveJson(TESTERS_KEY, testers);
-
-      if (!testers.length) {
-        list.innerHTML = "<div style='color:#94a3b8;'>No beta testers listed (0/" + MAX_TESTERS + ").</div>";
-        return;
-      }
-
-      list.innerHTML = `
-        <div style="font-size:12px;color:#cbd5e1;margin-bottom:6px;">Testers used: ${testers.length} of ${MAX_TESTERS}</div>
-        ${testers.map((t, idx) => `
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;margin-top:6px;border-radius:5px;background:#0f172a;">
-            <div>
-              <strong>${escapeHtml(t.name)}</strong>${t.email ? " (" + escapeHtml(t.email) + ")" : ""} —
-              <span style="color:${t.plan === "base" ? "#93c5fd" : "#fbbf24"};">${t.plan === "base" ? "Base Plan" : "Captain Pro"}</span>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button type="button" data-tester-plan="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#0f766e;color:#fff;cursor:pointer;">
-                ${t.plan === "base" ? "Set Pro" : "Set Base"}
-              </button>
-              <button type="button" data-del-tester="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#991b1b;color:#fff;cursor:pointer;">Remove</button>
-            </div>
-          </div>
-        `).join("")}
-      `;
-
-      list.querySelectorAll("[data-tester-plan]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const i = Number(btn.getAttribute("data-tester-plan"));
-          const listNow = getNormalizedTesters();
-          listNow[i].plan = listNow[i].plan === "base" ? "pro" : "base";
-          saveJson(TESTERS_KEY, listNow);
-          renderTestersList(true);
-          await syncAccessAndLocks(true);
-        });
-      });
-
-      list.querySelectorAll("[data-del-tester]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const i = Number(btn.getAttribute("data-del-tester"));
-          const listNow = getNormalizedTesters();
-          listNow.splice(i, 1);
-          saveJson(TESTERS_KEY, listNow);
-          renderTestersList(true);
-          await syncAccessAndLocks(true);
-        });
-      });
-    }
-
-    document.getElementById("admin-save-user-btn")?.addEventListener("click", async () => {
-      const emailInput = document.getElementById("admin-user-email");
-      const planSelect = document.getElementById("admin-user-plan");
-      const compCheck = document.getElementById("admin-user-comped");
-      const activeCheck = document.getElementById("admin-user-active");
-      const email = (emailInput?.value || "").trim().toLowerCase();
-      if (!email) return;
-
-      const users = loadJson(USERS_KEY, []);
-      const existingIdx = users.findIndex(u => (u.email || "").toLowerCase() === email);
-      const isComped = Boolean(compCheck?.checked);
-      const record = {
-        email,
-        plan: isComped ? "pro" : (planSelect?.value || "base"),
-        comped: isComped,
-        comp_expires_at: isComped ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() : null,
-        active: activeCheck ? Boolean(activeCheck.checked) : true,
-        last_seen_at: existingIdx >= 0 ? (users[existingIdx].last_seen_at || new Date().toISOString()) : new Date().toISOString()
-      };
-
-      if (existingIdx >= 0) users[existingIdx] = record;
-      else users.unshift(record);
-
-      saveJson(USERS_KEY, users);
-      await upsertUserToCloud(record);
-      if (emailInput) emailInput.value = "";
-      renderUsersList(users, true);
-      await syncAccessAndLocks(true);
-    });
-
-    document.getElementById("admin-add-tester-btn")?.addEventListener("click", async () => {
-      const nameInput = document.getElementById("admin-tester-name");
-      const emailInput = document.getElementById("admin-tester-email");
-      const name = (nameInput?.value || "").trim();
-      const email = (emailInput?.value || "").trim().toLowerCase();
-      if (!name) return;
-
-      const testers = getNormalizedTesters();
-      const existingIdx = email ? testers.findIndex(t => t.email === email) : -1;
-
-      if (existingIdx >= 0) {
-        testers[existingIdx] = { name, email, plan: testers[existingIdx].plan || "pro" };
-      } else {
-        if (testers.length >= MAX_TESTERS) {
-          alert("Maximum of " + MAX_TESTERS + " testers reached. Remove a tester first to add another.");
+      btn.addEventListener("click", async () => {
+        const newPassword = input.value;
+        if (!newPassword || newPassword.length < 6) {
+          status.style.color = "#fca5a5";
+          status.textContent = "Password must be at least 6 characters.";
           return;
         }
-        testers.push({ name, email, plan: "pro" });
-      }
-
-      saveJson(TESTERS_KEY, testers);
-      if (nameInput) nameInput.value = "";
-      if (emailInput) emailInput.value = "";
-      renderTestersList(true);
-      await syncAccessAndLocks(true);
-    });
-
-    function findViewModeSelect() {
-      const selects = Array.from(document.querySelectorAll("select"));
-      return selects.find(sel => {
-        const opts = Array.from(sel.options || []).map(o => (o.textContent || o.value || "").toLowerCase());
-        return opts.some(t => t.includes("base") || t.includes("basic")) && opts.some(t => t.includes("pro"));
-      }) || null;
-    }
-
-    function setSelectTier(viewSelect, tier) {
-      if (!viewSelect) return;
-      const target = Array.from(viewSelect.options).find(o => {
-        const txt = (o.textContent || o.value || "").toLowerCase();
-        return tier === "pro" ? txt.includes("pro") : (txt.includes("base") || txt.includes("basic"));
-      });
-      if (target && viewSelect.value !== target.value) {
-        viewSelect.value = target.value;
-        viewSelect.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-    }
-
-    function hasFullAppAccess(email, users) {
-      const clean = (email || "").trim().toLowerCase();
-      if (!clean) return false;
-      if (clean === ADMIN_EMAIL) return true;
-
-      const userRec = (users || []).find(u => (u.email || "").toLowerCase() === clean);
-      if (userRec) {
-        if (userRec.active === false) return false;
-        const compValid = userRec.comped && (!userRec.comp_expires_at || new Date(userRec.comp_expires_at).getTime() > Date.now());
-        if (compValid || userRec.plan === "pro" || userRec.plan === "base") return true;
-      }
-
-      const testers = getNormalizedTesters();
-      return testers.some(t => t.email && t.email === clean);
-    }
-
-    function setDemoBanner(show) {
-      let banner = document.getElementById("gcma-demo-mode-banner");
-      if (!show) {
-        if (banner) banner.remove();
-        return;
-      }
-      if (!banner) {
-        banner = document.createElement("div");
-        banner.id = "gcma-demo-mode-banner";
-        banner.style.cssText = "position:sticky;top:0;z-index:9999;background:#7c2d12;color:#ffedd5;padding:10px 14px;text-align:center;font-family:sans-serif;font-size:13px;font-weight:bold;border-bottom:1px solid #fdba74;";
-        banner.textContent = "DEMO VIEW ONLY — Unapproved accounts can view the app only. Full access requires approval, comping, or a paid plan.";
-        document.body.prepend(banner);
-      }
-    }
-
-    function isProtectedControl(el) {
-      if (!el || el.closest("#gcma-master-admin-panel") || el.closest("#gcma-password-box")) return false;
-      const tag = el.tagName;
-      if (tag === "BUTTON") {
-        const txt = (el.textContent || "").trim().toLowerCase();
-        if (txt.includes("sign in") || txt.includes("sign out") || txt.includes("create account") || txt.includes("magic")) {
-          return false;
+        if (!supabaseClient || !currentUser || !supabaseClient.auth?.updateUser) {
+          status.style.color = "#fca5a5";
+          status.textContent = "Sign in first to update your password.";
+          return;
         }
-        return true;
-      }
-      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
-        const type = (el.type || "").toLowerCase();
-        if (type === "email" || type === "password") return false;
-        return true;
-      }
-      return false;
-    }
-
-    function applyDemoLock(email, users) {
-      const fullAccess = hasFullAppAccess(email, users);
-      const demoOnly = Boolean(email) && !fullAccess;
-
-      setDemoBanner(demoOnly);
-
-      document.querySelectorAll("button, input, select, textarea").forEach(el => {
-        if (!isProtectedControl(el)) return;
-        if (demoOnly) {
-          if (!el.dataset.demoLocked) {
-            el.dataset.demoLocked = "1";
-            el.dataset.prevDisabled = el.disabled ? "1" : "0";
-          }
-          el.disabled = true;
-          el.style.opacity = "0.55";
-          el.style.cursor = "not-allowed";
-        } else if (el.dataset.demoLocked === "1") {
-          el.disabled = el.dataset.prevDisabled === "1";
-          el.style.opacity = "";
-          el.style.cursor = "";
-          delete el.dataset.demoLocked;
-          delete el.dataset.prevDisabled;
+        status.style.color = "#fde68a";
+        status.textContent = "Saving password...";
+        const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+        if (error) {
+          status.style.color = "#fca5a5";
+          status.textContent = "Error: " + error.message;
+        } else {
+          input.value = "";
+          status.style.color = "#86efac";
+          status.textContent = "Password updated.";
         }
       });
-    }
+    })();
 
-    document.addEventListener("click", (e) => {
-      const target = e.target.closest("button, input, select, textarea");
-      if (target && target.dataset.demoLocked === "1") {
-        e.preventDefault();
-        e.stopPropagation();
-        alert("This account is in view-only Demo Mode. Ask the administrator for access or a plan to use app features.");
-      }
-    }, true);
-
-    async function syncAccessAndLocks(forceRender = false) {
-      if (isSyncing) return;
-      isSyncing = true;
-      try {
-        const email = await getCurrentEmail();
-        updateWhoLoggedInBanner(email);
-
-        if (email) {
-          await registerSignedInUser(email);
-        }
-
-        const isAdmin = email === ADMIN_EMAIL;
-        if (panel) {
-          panel.style.display = isAdmin ? "block" : "none";
-        }
-
-        const users = isAdmin ? await loadUsersForAdmin() : loadJson(USERS_KEY, []);
-        if (isAdmin) {
-          renderUsersList(users, forceRender);
-          renderTestersList(forceRender);
-        }
-
-        const viewSelect = findViewModeSelect();
-        if (viewSelect && email) {
-          if (isAdmin) {
-            viewSelect.disabled = false;
-          } else {
-            const tester = getTesterByEmail(email);
-            const userRec = users.find(u => (u.email || "").toLowerCase() === email);
-            const compValid = userRec && userRec.comped && (!userRec.comp_expires_at || new Date(userRec.comp_expires_at).getTime() > Date.now());
-
-            if (tester) {
-              setSelectTier(viewSelect, tester.plan === "base" ? "base" : "pro");
-              viewSelect.disabled = true;
-              viewSelect.title = "Tester plan controlled by Master Admin";
-            } else if (compValid || (userRec && userRec.plan === "pro")) {
-              setSelectTier(viewSelect, "pro");
-              viewSelect.disabled = false;
-            } else {
-              setSelectTier(viewSelect, "base");
-              viewSelect.disabled = true;
-            }
-          }
-        }
-
-        applyDemoLock(email, users);
-      } finally {
-        isSyncing = false;
-      }
-    }
-
-    syncAccessAndLocks(true);
-    setInterval(() => {
-      syncAccessAndLocks(false);
-    }, 6000);
-  })();
-    <script>
-  (function () {
-    const ADMIN_EMAIL = "captjames@gulfcoastmarinertx.com";
-    const USERS_KEY = "gcma_admin_users_v1";
-    const TESTERS_KEY = "gcma_admin_testers_v1";
-    const MAX_TESTERS = 5;
-
-    const panel = document.getElementById("gcma-master-admin-panel");
-    const whoBanner = document.getElementById("gcma-who-logged-in");
-
-    let lastUsersSignature = "";
-    let lastTestersSignature = "";
-    let isSyncing = false;
-
-    const defaultTesters = [
-      { name: "James Helms", email: "", plan: "pro" },
-      { name: "Jacob Boatright", email: "", plan: "pro" },
-      { name: "James Chadwick", email: ADMIN_EMAIL, plan: "pro" }
-    ];
-
-    function getSb() {
-      if (window.supabaseClient && typeof window.supabaseClient.from === "function") return window.supabaseClient;
-      if (window.sb && typeof window.sb.from === "function") return window.sb;
-      if (window.supabase && typeof window.supabase.from === "function") return window.supabase;
-      return null;
-    }
-
-    function loadJson(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch (_) {
-        return fallback;
-      }
-    }
-
-    function saveJson(key, value) {
-      try {
-        localStorage.setItem(key, JSON.stringify(value));
-      } catch (_) {}
-    }
-
-    function getNormalizedTesters() {
-      const raw = loadJson(TESTERS_KEY, defaultTesters);
-      const list = Array.isArray(raw) ? raw : defaultTesters;
-      return list.slice(0, MAX_TESTERS).map(t => ({
-        name: t.name || "Unnamed Tester",
-        email: (t.email || "").trim().toLowerCase(),
-        plan: t.plan === "base" ? "base" : "pro"
-      }));
-    }
-
-    function getTesterByEmail(email) {
-      const clean = (email || "").trim().toLowerCase();
-      if (!clean) return null;
-      return getNormalizedTesters().find(t => t.email && t.email === clean) || null;
-    }
-
-    async function getCurrentEmail() {
-      try {
-        const client = getSb();
-        if (client && client.auth) {
-          if (typeof client.auth.getSession === "function") {
-            const { data } = await client.auth.getSession();
-            if (data?.session?.user?.email) return data.session.user.email.trim().toLowerCase();
-          }
-          if (typeof client.auth.getUser === "function") {
-            const { data } = await client.auth.getUser();
-            if (data?.user?.email) return data.user.email.trim().toLowerCase();
-          }
-        }
-      } catch (_) {}
-
-      const statusText = (document.getElementById("authStatusText")?.textContent || "").trim().toLowerCase();
-      if (statusText.includes("@")) return statusText;
-      if (window.state && window.state.userEmail) return String(window.state.userEmail).trim().toLowerCase();
-      return "";
-    }
-
+    // Master Admin & Demo Lock logic
     function updateWhoLoggedInBanner(email) {
-      if (!whoBanner) return;
+      const banner = document.getElementById("gcma-who-logged-in");
+      if (!banner) return;
       const nextHtml = email
         ? `Signed in as: <strong>${escapeHtml(email)}</strong>`
         : `Signed in as: <span style="color:#94a3b8;">Not signed in</span>`;
-      if (whoBanner.innerHTML !== nextHtml) {
-        whoBanner.innerHTML = nextHtml;
-      }
+      if (banner.innerHTML !== nextHtml) banner.innerHTML = nextHtml;
     }
 
-    async function upsertUserToCloud(userRec) {
-      const client = getSb();
-      if (!client || typeof client.from !== "function") return;
+    async function upsertUserAccess(rec) {
+      const cleanEmail = normalizeEmail(rec.email);
+      if (!cleanEmail || !supabaseClient) return;
       try {
-        await client.from("user_access").upsert({
-          email: userRec.email,
-          plan: userRec.plan === "pro" ? "pro" : "base",
-          comped: Boolean(userRec.comped),
-          comp_expires_at: userRec.comp_expires_at || null,
-          active: userRec.active === false ? false : true,
-          approved: userRec.approved === true ? true : false,
-          last_seen_at: userRec.last_seen_at || new Date().toISOString()
+        await supabaseClient.from("user_access").upsert({
+          email: cleanEmail,
+          plan: rec.plan === "pro" ? "pro" : "base",
+          comped: Boolean(rec.comped),
+          comp_expires_at: rec.comp_expires_at || null,
+          active: rec.active === false ? false : true,
+          last_seen_at: rec.last_seen_at || new Date().toISOString()
         }, { onConflict: "email" });
       } catch (_) {}
     }
 
-    async function registerSignedInUser(email) {
-      if (!email) return;
-      const nowIso = new Date().toISOString();
-      const users = loadJson(USERS_KEY, []);
-      const idx = users.findIndex(u => (u.email || "").toLowerCase() === email);
+    async function registerCurrentLogin(email) {
+      const cleanEmail = normalizeEmail(email);
+      if (!cleanEmail) return;
 
-      let record;
+      const nowIso = new Date().toISOString();
+      const localList = loadJson(USERS_KEY, []);
+      const idx = localList.findIndex(u => normalizeEmail(u.email) === cleanEmail);
+      const isAdmin = cleanEmail === ADMIN_EMAIL;
+
+      let rec;
       if (idx === -1) {
-        const isAdmin = email === ADMIN_EMAIL;
-        record = {
-          email,
+        rec = {
+          email: cleanEmail,
           plan: isAdmin ? "pro" : "base",
           comped: isAdmin,
           comp_expires_at: null,
@@ -2426,85 +1853,95 @@
           approved: isAdmin,
           last_seen_at: nowIso
         };
-        users.unshift(record);
+        localList.unshift(rec);
       } else {
-        record = { ...users[idx], last_seen_at: nowIso };
-        users[idx] = record;
+        rec = { ...localList[idx], last_seen_at: nowIso };
+        localList[idx] = rec;
       }
-      saveJson(USERS_KEY, users);
+      saveJson(USERS_KEY, localList);
 
-      const client = getSb();
-      if (client) {
+      if (supabaseClient) {
         try {
-          const { data: existing } = await client
+          const { data: existing } = await supabaseClient
             .from("user_access")
             .select("*")
-            .eq("email", email)
+            .eq("email", cleanEmail)
             .maybeSingle();
 
           if (!existing) {
-            await upsertUserToCloud(record);
+            await upsertUserAccess(rec);
           } else {
-            await client
+            await supabaseClient
               .from("user_access")
               .update({ last_seen_at: nowIso })
-              .eq("email", email);
+              .eq("email", cleanEmail);
           }
         } catch (_) {}
       }
     }
 
-    async function loadUsersForAdmin() {
-      const client = getSb();
-      if (client) {
+    async function loadUserAccessRecords() {
+      const localList = loadJson(USERS_KEY, []);
+      if (supabaseClient) {
         try {
-          const { data, error } = await client
+          const { data, error } = await supabaseClient
             .from("user_access")
             .select("*")
             .order("last_seen_at", { ascending: false });
+
           if (!error && Array.isArray(data)) {
-            saveJson(USERS_KEY, data);
-            return data;
+            const merged = data.map(row => {
+              const prev = localList.find(l => normalizeEmail(l.email) === normalizeEmail(row.email));
+              return {
+                ...row,
+                email: normalizeEmail(row.email),
+                approved: prev ? Boolean(prev.approved || isCompActive(row) || row.plan === "pro") : Boolean(isCompActive(row) || row.plan === "pro")
+              };
+            });
+            adminUsersCache = merged;
+            saveJson(USERS_KEY, merged);
+            return merged;
           }
         } catch (_) {}
       }
-      return loadJson(USERS_KEY, []);
+      adminUsersCache = localList;
+      return localList;
     }
 
-    function formatCompStatus(u) {
+    function formatCompBadge(u) {
       if (!u.comped) return "";
       if (!u.comp_expires_at) return " · <span style='color:#86efac;'>Comped</span>";
       const exp = new Date(u.comp_expires_at);
-      const activeComp = exp.getTime() > Date.now();
+      const active = exp.getTime() > Date.now();
       const label = exp.toLocaleDateString();
-      return activeComp
+      return active
         ? ` · <span style='color:#86efac;'>Comped until ${label}</span>`
         : ` · <span style='color:#fca5a5;'>Comp expired ${label}</span>`;
     }
 
-    function renderUsersList(allUsers, force = false) {
+    function renderAdminUsersList(allUsers, force = false) {
       const list = document.getElementById("admin-users-list");
       if (!list) return;
 
-      const users = (allUsers || []).filter(u => (u.email || "").toLowerCase() !== ADMIN_EMAIL);
-      const sig = JSON.stringify(users);
-      if (!force && sig === lastUsersSignature) return;
-      lastUsersSignature = sig;
+      const visibleUsers = (allUsers || []).filter(u => normalizeEmail(u.email) !== ADMIN_EMAIL);
+      const sig = JSON.stringify(visibleUsers);
+      if (!force && sig === lastUsersSig) return;
+      lastUsersSig = sig;
 
-      if (!users.length) {
+      if (!visibleUsers.length) {
         list.innerHTML = "<div style='color:#94a3b8;'>No user sign-ups recorded yet.</div>";
         return;
       }
 
-      list.innerHTML = users.map((u, idx) => {
-        const isApproved = Boolean(u.approved || u.comped || u.plan === "pro");
+      list.innerHTML = visibleUsers.map((u, idx) => {
+        const approved = isAccountApproved(u.email, allUsers);
         return `
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;margin-top:6px;border-radius:5px;background:#0f172a;">
             <div>
               <strong>${escapeHtml(u.email)}</strong> —
               <span style="color:#fbbf24;">${u.plan === "pro" ? "Captain Pro" : "Base Plan"}</span>
-              ${isApproved ? " · <span style='color:#86efac;'>Approved</span>" : " · <span style='color:#fcd34d;'>Unapproved (Demo)</span>"}
-              ${formatCompStatus(u)}
+              ${approved ? " · <span style='color:#86efac;'>Approved</span>" : " · <span style='color:#fcd34d;'>Unapproved (Demo)</span>"}
+              ${formatCompBadge(u)}
               ${u.active === false ? " · <span style='color:#fca5a5;'>Disabled</span>" : " · <span style='color:#93c5fd;'>Active</span>"}
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -2517,22 +1954,27 @@
         `;
       }).join("");
 
-      function updateTargetUser(idx, mutator) {
-        const target = users[idx];
+      function mutateUser(idx, fn) {
+        const target = visibleUsers[idx];
         if (!target) return null;
-        const fullList = loadJson(USERS_KEY, allUsers);
-        const fullIdx = fullList.findIndex(item => (item.email || "").toLowerCase() === (target.email || "").toLowerCase());
-        const updated = mutator({ ...(fullIdx >= 0 ? fullList[fullIdx] : target) });
-        if (fullIdx >= 0) fullList[fullIdx] = updated;
-        else fullList.unshift(updated);
-        saveJson(USERS_KEY, fullList);
-        return { updated, fullList };
+        const full = loadJson(USERS_KEY, allUsers);
+        const fullIdx = full.findIndex(item => normalizeEmail(item.email) === normalizeEmail(target.email));
+        const updated = fn({ ...(fullIdx >= 0 ? fullListOrItem(full, fullIdx) : target) });
+        if (fullIdx >= 0) full[fullIdx] = updated;
+        else full.unshift(updated);
+        saveJson(USERS_KEY, full);
+        adminUsersCache = full;
+        return { updated, full };
+      }
+
+      function fullListOrItem(arr, i) {
+        return arr[i];
       }
 
       list.querySelectorAll("[data-approve-base]").forEach(btn => {
         btn.addEventListener("click", async () => {
           const i = Number(btn.getAttribute("data-approve-base"));
-          const res = updateTargetUser(i, u => ({
+          const res = mutateUser(i, u => ({
             ...u,
             approved: true,
             plan: "base",
@@ -2541,8 +1983,8 @@
             active: true
           }));
           if (!res) return;
-          await upsertUserToCloud(res.updated);
-          renderUsersList(res.fullList, true);
+          await upsertUserAccess(res.updated);
+          renderAdminUsersList(res.full, true);
           await syncAccessAndLocks(true);
         });
       });
@@ -2550,7 +1992,7 @@
       list.querySelectorAll("[data-comp-month]").forEach(btn => {
         btn.addEventListener("click", async () => {
           const i = Number(btn.getAttribute("data-comp-month"));
-          const res = updateTargetUser(i, u => ({
+          const res = mutateUser(i, u => ({
             ...u,
             approved: true,
             comped: true,
@@ -2559,8 +2001,8 @@
             active: true
           }));
           if (!res) return;
-          await upsertUserToCloud(res.updated);
-          renderUsersList(res.fullList, true);
+          await upsertUserAccess(res.updated);
+          renderAdminUsersList(res.full, true);
           await syncAccessAndLocks(true);
         });
       });
@@ -2568,13 +2010,13 @@
       list.querySelectorAll("[data-toggle-active]").forEach(btn => {
         btn.addEventListener("click", async () => {
           const i = Number(btn.getAttribute("data-toggle-active"));
-          const res = updateTargetUser(i, u => ({
+          const res = mutateUser(i, u => ({
             ...u,
             active: u.active === false ? true : false
           }));
           if (!res) return;
-          await upsertUserToCloud(res.updated);
-          renderUsersList(res.fullList, true);
+          await upsertUserAccess(res.updated);
+          renderAdminUsersList(res.full, true);
           await syncAccessAndLocks(true);
         });
       });
@@ -2582,45 +2024,45 @@
       list.querySelectorAll("[data-del-user]").forEach(btn => {
         btn.addEventListener("click", async () => {
           const i = Number(btn.getAttribute("data-del-user"));
-          const target = users[i];
+          const target = visibleUsers[i];
           if (!target) return;
-          const fullList = loadJson(USERS_KEY, allUsers).filter(
-            item => (item.email || "").toLowerCase() !== (target.email || "").toLowerCase()
+          const full = loadJson(USERS_KEY, allUsers).filter(
+            item => normalizeEmail(item.email) !== normalizeEmail(target.email)
           );
-          saveJson(USERS_KEY, fullList);
-          const client = getSb();
-          if (client && target.email) {
+          saveJson(USERS_KEY, full);
+          adminUsersCache = full;
+          if (supabaseClient && target.email) {
             try {
-              await client.from("user_access").delete().eq("email", target.email);
+              await supabaseClient.from("user_access").delete().eq("email", normalizeEmail(target.email));
             } catch (_) {}
           }
-          renderUsersList(fullList, true);
+          renderAdminUsersList(full, true);
           await syncAccessAndLocks(true);
         });
       });
     }
 
-    function renderTestersList(force = false) {
+    function renderAdminTestersList(force = false) {
       const testers = getNormalizedTesters();
       const sig = JSON.stringify(testers);
       const list = document.getElementById("admin-testers-list");
       const addBtn = document.getElementById("admin-add-tester-btn");
 
       if (addBtn) {
-        const nextLabel = "Add Tester (" + testers.length + "/" + MAX_TESTERS + ")";
-        if (addBtn.textContent !== nextLabel) addBtn.textContent = nextLabel;
+        const label = `Add Tester (${testers.length}/${MAX_TESTERS})`;
+        if (addBtn.textContent !== label) addBtn.textContent = label;
         addBtn.disabled = testers.length >= MAX_TESTERS;
         addBtn.style.opacity = testers.length >= MAX_TESTERS ? "0.6" : "1";
       }
 
       if (!list) return;
-      if (!force && sig === lastTestersSignature) return;
-      lastTestersSignature = sig;
+      if (!force && sig === lastTestersSig) return;
+      lastTestersSig = sig;
 
       saveJson(TESTERS_KEY, testers);
 
       if (!testers.length) {
-        list.innerHTML = "<div style='color:#94a3b8;'>No beta testers listed (0/" + MAX_TESTERS + ").</div>";
+        list.innerHTML = `<div style='color:#94a3b8;'>No beta testers listed (0/${MAX_TESTERS}).</div>`;
         return;
       }
 
@@ -2629,7 +2071,7 @@
         ${testers.map((t, idx) => `
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;margin-top:6px;border-radius:5px;background:#0f172a;">
             <div>
-              <strong>${escapeHtml(t.name)}</strong>${t.email ? " (" + escapeHtml(t.email) + ")" : ""} —
+              <strong>${escapeHtml(t.name)}</strong>${t.email ? ` (${escapeHtml(t.email)})` : ""} —
               <span style="color:${t.plan === "base" ? "#93c5fd" : "#fbbf24"};">${t.plan === "base" ? "Base Plan" : "Captain Pro"}</span>
             </div>
             <div style="display:flex;gap:6px;">
@@ -2648,7 +2090,7 @@
           const listNow = getNormalizedTesters();
           listNow[i].plan = listNow[i].plan === "base" ? "pro" : "base";
           saveJson(TESTERS_KEY, listNow);
-          renderTestersList(true);
+          renderAdminTestersList(true);
           await syncAccessAndLocks(true);
         });
       });
@@ -2659,7 +2101,7 @@
           const listNow = getNormalizedTesters();
           listNow.splice(i, 1);
           saveJson(TESTERS_KEY, listNow);
-          renderTestersList(true);
+          renderAdminTestersList(true);
           await syncAccessAndLocks(true);
         });
       });
@@ -2670,29 +2112,30 @@
       const planSelect = document.getElementById("admin-user-plan");
       const compCheck = document.getElementById("admin-user-comped");
       const activeCheck = document.getElementById("admin-user-active");
-      const email = (emailInput?.value || "").trim().toLowerCase();
+      const email = normalizeEmail(emailInput?.value);
       if (!email) return;
 
-      const users = loadJson(USERS_KEY, []);
-      const existingIdx = users.findIndex(u => (u.email || "").toLowerCase() === email);
+      const full = loadJson(USERS_KEY, adminUsersCache);
+      const idx = full.findIndex(u => normalizeEmail(u.email) === email);
       const isComped = Boolean(compCheck?.checked);
-      const record = {
+      const rec = {
         email,
         plan: isComped ? "pro" : (planSelect?.value || "base"),
         comped: isComped,
         comp_expires_at: isComped ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() : null,
         active: activeCheck ? Boolean(activeCheck.checked) : true,
         approved: true,
-        last_seen_at: existingIdx >= 0 ? (users[existingIdx].last_seen_at || new Date().toISOString()) : new Date().toISOString()
+        last_seen_at: idx >= 0 ? (full[idx].last_seen_at || new Date().toISOString()) : new Date().toISOString()
       };
 
-      if (existingIdx >= 0) users[existingIdx] = record;
-      else users.unshift(record);
+      if (idx >= 0) full[idx] = rec;
+      else full.unshift(rec);
 
-      saveJson(USERS_KEY, users);
-      await upsertUserToCloud(record);
+      saveJson(USERS_KEY, full);
+      adminUsersCache = full;
+      await upsertUserAccess(rec);
       if (emailInput) emailInput.value = "";
-      renderUsersList(users, true);
+      renderAdminUsersList(full, true);
       await syncAccessAndLocks(true);
     });
 
@@ -2700,7 +2143,7 @@
       const nameInput = document.getElementById("admin-tester-name");
       const emailInput = document.getElementById("admin-tester-email");
       const name = (nameInput?.value || "").trim();
-      const email = (emailInput?.value || "").trim().toLowerCase();
+      const email = normalizeEmail(emailInput?.value);
       if (!name) return;
 
       const testers = getNormalizedTesters();
@@ -2710,7 +2153,7 @@
         testers[existingIdx] = { name, email, plan: testers[existingIdx].plan || "pro" };
       } else {
         if (testers.length >= MAX_TESTERS) {
-          alert("Maximum of " + MAX_TESTERS + " testers reached. Remove a tester first to add another.");
+          alert(`Maximum of ${MAX_TESTERS} testers reached.`);
           return;
         }
         testers.push({ name, email, plan: "pro" });
@@ -2719,45 +2162,9 @@
       saveJson(TESTERS_KEY, testers);
       if (nameInput) nameInput.value = "";
       if (emailInput) emailInput.value = "";
-      renderTestersList(true);
+      renderAdminTestersList(true);
       await syncAccessAndLocks(true);
     });
-
-    function findViewModeSelect() {
-      const selects = Array.from(document.querySelectorAll("select"));
-      return selects.find(sel => {
-        const opts = Array.from(sel.options || []).map(o => (o.textContent || o.value || "").toLowerCase());
-        return opts.some(t => t.includes("base") || t.includes("basic")) && opts.some(t => t.includes("pro"));
-      }) || null;
-    }
-
-    function setSelectTier(viewSelect, tier) {
-      if (!viewSelect) return;
-      const target = Array.from(viewSelect.options).find(o => {
-        const txt = (o.textContent || o.value || "").toLowerCase();
-        return tier === "pro" ? txt.includes("pro") : (txt.includes("base") || txt.includes("basic"));
-      });
-      if (target && viewSelect.value !== target.value) {
-        viewSelect.value = target.value;
-        viewSelect.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-    }
-
-    function hasFullAppAccess(email, users) {
-      const clean = (email || "").trim().toLowerCase();
-      if (!clean) return false;
-      if (clean === ADMIN_EMAIL) return true;
-
-      const userRec = (users || []).find(u => (u.email || "").toLowerCase() === clean);
-      if (userRec) {
-        if (userRec.active === false) return false;
-        const compValid = userRec.comped && (!userRec.comp_expires_at || new Date(userRec.comp_expires_at).getTime() > Date.now());
-        if (compValid || userRec.plan === "pro" || userRec.approved === true) return true;
-      }
-
-      const testers = getNormalizedTesters();
-      return testers.some(t => t.email && t.email === clean);
-    }
 
     function setDemoBanner(show) {
       let banner = document.getElementById("gcma-demo-mode-banner");
@@ -2768,33 +2175,25 @@
       if (!banner) {
         banner = document.createElement("div");
         banner.id = "gcma-demo-mode-banner";
-        banner.style.cssText = "position:sticky;top:0;z-index:9999;background:#7c2d12;color:#ffedd5;padding:10px 14px;text-align:center;font-family:sans-serif;font-size:13px;font-weight:bold;border-bottom:1px solid #fdba74;";
+        banner.style.cssText = "position:sticky;top:0;z-index:9999;background:#7c2d12;color:#ffedd5;padding:10px 14px;text-align:center;font-size:13px;font-weight:bold;border-bottom:1px solid #fdba74;";
         banner.textContent = "DEMO VIEW ONLY — Unapproved accounts can view the app only. Full access requires approval, comping, or a paid plan.";
         document.body.prepend(banner);
       }
     }
 
     function isProtectedControl(el) {
-      if (!el || el.closest("#gcma-master-admin-panel") || el.closest("#gcma-password-box")) return false;
+      if (!el) return false;
+      if (el.closest("#gcma-master-admin-panel") || el.closest("#gcma-password-box") || el.closest(".auth-box")) {
+        return false;
+      }
       const tag = el.tagName;
-      if (tag === "BUTTON") {
-        const txt = (el.textContent || "").trim().toLowerCase();
-        if (txt.includes("sign in") || txt.includes("sign out") || txt.includes("create account") || txt.includes("magic")) {
-          return false;
-        }
-        return true;
-      }
-      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
-        const type = (el.type || "").toLowerCase();
-        if (type === "email" || type === "password") return false;
-        return true;
-      }
-      return false;
+      return tag === "BUTTON" || tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
     }
 
-    function applyDemoLock(email, users) {
-      const fullAccess = hasFullAppAccess(email, users);
-      const demoOnly = Boolean(email) && !fullAccess;
+    function applyDemoLock(email, usersList) {
+      const clean = normalizeEmail(email);
+      const approved = isAccountApproved(clean, usersList);
+      const demoOnly = Boolean(clean) && !approved;
 
       setDemoBanner(demoOnly);
 
@@ -2828,63 +2227,72 @@
     }, true);
 
     async function syncAccessAndLocks(forceRender = false) {
-      if (isSyncing) return;
-      isSyncing = true;
+      if (isAccessSyncing) return;
+      isAccessSyncing = true;
       try {
-        const email = await getCurrentEmail();
+        const email = getActiveEmail();
         updateWhoLoggedInBanner(email);
 
         if (email) {
-          await registerSignedInUser(email);
+          await registerCurrentLogin(email);
         }
 
         const isAdmin = email === ADMIN_EMAIL;
+        const panel = document.getElementById("gcma-master-admin-panel");
         if (panel) {
           panel.style.display = isAdmin ? "block" : "none";
         }
 
-        const users = isAdmin ? await loadUsersForAdmin() : loadJson(USERS_KEY, []);
+        const usersList = isAdmin ? await loadUserAccessRecords() : loadJson(USERS_KEY, adminUsersCache);
+        adminUsersCache = usersList;
+
         if (isAdmin) {
-          renderUsersList(users, forceRender);
-          renderTestersList(forceRender);
+          renderAdminUsersList(usersList, forceRender);
+          renderAdminTestersList(forceRender);
         }
 
-        const viewSelect = findViewModeSelect();
-        if (viewSelect && email) {
+        const modeSelect = document.getElementById("planModeSelect");
+        if (modeSelect && email) {
           if (isAdmin) {
-            viewSelect.disabled = false;
+            modeSelect.disabled = false;
           } else {
             const tester = getTesterByEmail(email);
-            const userRec = users.find(u => (u.email || "").toLowerCase() === email);
-            const compValid = userRec && userRec.comped && (!userRec.comp_expires_at || new Date(userRec.comp_expires_at).getTime() > Date.now());
-
+            const rec = usersList.find(u => normalizeEmail(u.email) === email);
             if (tester) {
-              setSelectTier(viewSelect, tester.plan === "base" ? "base" : "pro");
-              viewSelect.disabled = true;
-              viewSelect.title = "Tester plan controlled by Master Admin";
-            } else if (compValid || (userRec && userRec.plan === "pro")) {
-              setSelectTier(viewSelect, "pro");
-              viewSelect.disabled = false;
+              state.plan = tester.plan === "base" ? "base" : "pro";
+              saveState();
+              renderAll();
+              modeSelect.disabled = true;
+            } else if (isCompActive(rec) || rec?.plan === "pro") {
+              state.plan = "pro";
+              saveState();
+              renderAll();
+              modeSelect.disabled = false;
             } else {
-              setSelectTier(viewSelect, "base");
-              viewSelect.disabled = true;
+              state.plan = "basic";
+              saveState();
+              renderAll();
+              modeSelect.disabled = true;
             }
           }
+        } else if (modeSelect) {
+          modeSelect.disabled = false;
         }
 
-        applyDemoLock(email, users);
+        applyDemoLock(email, usersList);
       } finally {
-        isSyncing = false;
+        isAccessSyncing = false;
       }
     }
 
-    syncAccessAndLocks(true);
+    document.getElementById("entryDate").value = new Date().toISOString().slice(0, 10);
+    renderAll();
+    updateAuthUI(false, null);
+    initSupabase();
+
     setInterval(() => {
       syncAccessAndLocks(false);
     }, 6000);
-  })();
-  </script>
-
   </script>
 </body>
 </html>

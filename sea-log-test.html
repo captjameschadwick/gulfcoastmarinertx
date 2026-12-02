@@ -396,7 +396,7 @@
       background: var(--slate-200);
       border-radius: 999px;
       overflow: hidden;
-      margin: 8px 0 6px;
+      margin: 6px 0 10px;
     }
 
     .progress-fill {
@@ -408,6 +408,53 @@
 
     .progress-fill.pro {
       background: var(--emerald);
+    }
+
+    .progress-fill.brass {
+      background: var(--brass);
+    }
+
+    .upgrade-tier-row {
+      padding: 10px 12px;
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      background: var(--slate-50);
+      margin-bottom: 10px;
+    }
+
+    .upgrade-tier-row.eligible {
+      background: var(--emerald-bg);
+      border-color: #5eead4;
+    }
+
+    .upgrade-tier-row.approaching {
+      background: var(--amber-bg);
+      border-color: #fcd34d;
+    }
+
+    .upgrade-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .upgrade-badge.ready {
+      background: var(--emerald);
+      color: #ffffff;
+    }
+
+    .upgrade-badge.soon {
+      background: var(--amber);
+      color: #ffffff;
+    }
+
+    .upgrade-badge.tracking {
+      background: var(--slate-200);
+      color: var(--slate-700);
     }
 
     .pro-lock-box {
@@ -603,6 +650,8 @@
     </section>
 
     <section id="tab-logbook" class="tab-panel active">
+      <div id="upgradeCalloutBanner" class="no-print"></div>
+
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">Total Sea Days</div>
@@ -615,9 +664,9 @@
           <div class="kpi-sub">Offshore &amp; coastal sea service</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Inland / Great Lakes</div>
-          <div id="kpiInlandGlDays" class="kpi-value">0</div>
-          <div class="kpi-sub">Inland &amp; Great Lakes service</div>
+          <div class="kpi-label">Master / Mate Days</div>
+          <div id="kpiOfficerDays" class="kpi-value">0</div>
+          <div id="kpiOfficerSub" class="kpi-sub">Supervisory time for 200/500 GRT</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Highest Vessel GRT</div>
@@ -655,38 +704,47 @@
                 <select id="entryVessel" required></select>
               </div>
             </div>
-            <div class="form-group">
-              <label for="entryRoleNotes">Role / Route / Service Notes</label>
-              <input id="entryRoleNotes" type="text" placeholder="e.g., Master / Towing / Transit Aransas Pass to Corpus Christi" />
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="entryCapacity">Capacity / Role</label>
+                <select id="entryCapacity" required>
+                  <option value="Deckhand">Deckhand / Crew</option>
+                  <option value="Mate">Mate / Watch Officer</option>
+                  <option value="Master" selected>Master / Operator</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="entryRoleNotes">Route / Service Notes</label>
+                <input id="entryRoleNotes" type="text" placeholder="e.g., Towing / Transit Aransas Pass to Corpus Christi" />
+              </div>
             </div>
             <button type="submit" class="btn btn-primary">Save Sea Service Entry</button>
           </form>
         </div>
 
         <div class="card">
-          <h2>Captain Pro: License Upgrade &amp; CG-719S Tools</h2>
-          <div id="proUpgradeTracker">
-            <p style="margin-top:0; font-size:0.9rem; color:var(--slate-700);">
-              <strong>OUPV / Six-Pack Benchmark (360 days total, 90 Near Coastal/Ocean):</strong>
-              <span id="oupvStatusText">0 / 360 days</span>
-            </p>
-            <div class="progress-track">
-              <div id="oupvProgressBar" class="progress-fill" style="width:0%;"></div>
-            </div>
-
-            <p style="font-size:0.9rem; color:var(--slate-700);">
-              <strong>100-Ton Master Benchmark (720 days total, 360 Near Coastal/Ocean):</strong>
-              <span id="masterStatusText">0 / 720 days</span>
-            </p>
-            <div class="progress-track">
-              <div id="masterProgressBar" class="progress-fill pro" style="width:0%;"></div>
-            </div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <h2 style="margin:0;">Credential Upgrade Tracker (Up to 500 GRT)</h2>
           </div>
+
+          <div class="form-group" style="margin-bottom:12px;">
+            <label for="currentCredentialSelect">Current Credential Held</label>
+            <select id="currentCredentialSelect" onchange="handleCurrentCredentialChange(this.value)">
+              <option value="none">None / Entry-Level Mariner</option>
+              <option value="oupv">OUPV (Six-Pack)</option>
+              <option value="master_25_50">Master 25 / 50 GRT</option>
+              <option value="master_100">Master 100 GRT</option>
+              <option value="master_200">Master 200 GRT</option>
+              <option value="master_500">Master 500 GRT</option>
+            </select>
+          </div>
+
+          <div id="upgradeTiersContainer"></div>
 
           <div id="proToolsLocked" class="pro-lock-box" style="margin-top:14px;">
             <strong>Captain Pro Feature</strong>
             <p style="margin:6px 0 12px; font-size:0.86rem; color:var(--slate-700);">
-              Upgrade to <strong>Captain Pro</strong> ($69/yr or $7/mo) to export CSV/JSON logbooks and generate a printable CG-719S sea-service worksheet.
+              Upgrade to <strong>Captain Pro</strong> ($69/yr or $7/mo) to unlock full 500-Ton upgrade alerts, CSV/JSON exports, and printable CG-719S worksheets.
             </p>
             <button class="btn btn-brass" onclick="switchTab('plans')">View Captain Pro Plans</button>
           </div>
@@ -710,6 +768,7 @@
                 <th>Date</th>
                 <th>Vessel</th>
                 <th>Waters</th>
+                <th>Role</th>
                 <th>Days</th>
                 <th>Notes</th>
                 <th class="no-print">Action</th>
@@ -765,7 +824,7 @@
         <div class="card">
           <h2>Tonnage &amp; Fleet Overview</h2>
           <p style="color:var(--slate-700); font-size:0.9rem;">
-            Your highest tonnage vessel logged across sea-service entries determines the maximum vessel tonnage benchmark referenced during USCG credential evaluation.
+            Your highest tonnage vessel logged across sea-service entries determines the maximum vessel tonnage benchmark referenced during USCG credential evaluation (26+ GRT for 50T, 51+ GRT for 100T, &gt;50 GRT for 200T, &gt;100 GRT for 500T).
           </p>
           <div id="fleetSummaryStats"></div>
         </div>
@@ -792,6 +851,14 @@
     </section>
 
     <section id="tab-credentials" class="tab-panel">
+      <div class="card">
+        <h2>License &amp; Tonnage Upgrade Eligibility (Up to 500 GRT)</h2>
+        <p style="color:var(--slate-700); font-size:0.9rem; margin-top:0;">
+          Automatically evaluates your logged sea service, Near Coastal/Ocean days, Master/Mate supervisory time, and vessel GRT against 46 CFR Part 11 milestones up to <strong>Master 500 GRT</strong>.
+        </p>
+        <div id="credentialsUpgradeSummary"></div>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <h2>Add Credential or Certificate Expiration</h2>
@@ -847,7 +914,7 @@
               <p style="font-size:0.84rem; color:var(--slate-500); margin:0;">Billed annually via Square</p>
               <ul class="feature-list">
                 <li>&#10003; Everything in Base Plan</li>
-                <li>&#10003; License upgrade progress tracking</li>
+                <li>&#10003; License upgrade progress tracking up to 500 GRT</li>
                 <li>&#10003; Vessel maintenance &amp; inspection schedules</li>
                 <li>&#10003; Certificate expiration alerts</li>
                 <li>&#10003; CSV / JSON exports &amp; CG-719S worksheet</li>
@@ -884,7 +951,7 @@
               <p style="font-size:0.84rem; color:var(--slate-500); margin:0;">Billed monthly via Square</p>
               <ul class="feature-list">
                 <li>&#10003; Everything in Base Plan</li>
-                <li>&#10003; License upgrade progress tracking</li>
+                <li>&#10003; License upgrade progress tracking up to 500 GRT</li>
                 <li>&#10003; Vessel maintenance &amp; inspection schedules</li>
                 <li>&#10003; Certificate expiration alerts</li>
                 <li>&#10003; CSV / JSON exports &amp; CG-719S worksheet</li>
@@ -997,6 +1064,7 @@
     const DEFAULT_STATE = {
       plan: "basic",
       userEmail: "",
+      currentCredential: "none",
       vessels: [
         {
           id: "v-1",
@@ -1022,6 +1090,7 @@
           entry_date: "2026-10-12",
           days_logged: 1,
           waters: "Near Coastal",
+          capacity: "Master",
           notes: "Coastal transit & vessel handling training"
         },
         {
@@ -1030,6 +1099,7 @@
           entry_date: "2026-10-18",
           days_logged: 1,
           waters: "Inland",
+          capacity: "Master",
           notes: "Channel navigation & docking exercises"
         },
         {
@@ -1038,6 +1108,7 @@
           entry_date: "2026-11-04",
           days_logged: 2,
           waters: "Near Coastal",
+          capacity: "Master",
           notes: "Offshore sea service & towing assist drill"
         }
       ],
@@ -1056,6 +1127,8 @@
         }
       ]
     };
+
+    const CREDENTIAL_ORDER = ["none", "oupv", "master_25_50", "master_100", "master_200", "master_500"];
 
     let state = loadState();
     let supabaseClient = null;
@@ -1102,6 +1175,7 @@
         return {
           plan: parsed.plan === "pro" ? "pro" : "basic",
           userEmail: parsed.userEmail || "",
+          currentCredential: CREDENTIAL_ORDER.includes(parsed.currentCredential) ? parsed.currentCredential : "none",
           vessels: Array.isArray(parsed.vessels) ? parsed.vessels : structuredClone(DEFAULT_STATE.vessels),
           entries: Array.isArray(parsed.entries) ? parsed.entries : structuredClone(DEFAULT_STATE.entries),
           credentials: Array.isArray(parsed.credentials) ? parsed.credentials : structuredClone(DEFAULT_STATE.credentials)
@@ -1400,6 +1474,12 @@
       renderAll();
     }
 
+    function handleCurrentCredentialChange(cred) {
+      state.currentCredential = CREDENTIAL_ORDER.includes(cred) ? cred : "none";
+      saveState();
+      renderAll();
+    }
+
     function isPro() {
       return state.plan === "pro";
     }
@@ -1453,6 +1533,7 @@
       const daysLogged = parseFloat(document.getElementById("entryDays").value) || 0;
       const waters = document.getElementById("entryWaters").value;
       const vesselId = document.getElementById("entryVessel").value;
+      const capacity = document.getElementById("entryCapacity").value || "Master";
       const notes = document.getElementById("entryRoleNotes").value.trim();
       if (!entryDate || daysLogged <= 0) return;
 
@@ -1462,6 +1543,7 @@
         entry_date: entryDate,
         days_logged: daysLogged,
         waters,
+        capacity,
         notes
       };
 
@@ -1476,7 +1558,7 @@
           entry_date: newEntry.entry_date,
           days_logged: newEntry.days_logged,
           waters: newEntry.waters,
-          notes: newEntry.notes
+          notes: newEntry.notes ? `[${capacity}] ${newEntry.notes}` : `[${capacity}]`
         });
       }
 
@@ -1517,10 +1599,22 @@
       return state.vessels.find(v => v.id === id) || null;
     }
 
+    function inferEntryCapacity(entry) {
+      if (entry.capacity) return entry.capacity;
+      const n = String(entry.notes || "").toLowerCase();
+      if (n.includes("[deckhand]") || n.includes("deckhand")) return "Deckhand";
+      if (n.includes("[mate]") || n.includes("mate")) return "Mate";
+      return "Master";
+    }
+
     function computeMetrics() {
       let totalDays = 0;
       let coastalOceanDays = 0;
       let inlandGlDays = 0;
+      let officerDays = 0;
+      let daysOver25Grt = 0;
+      let daysOver50Grt = 0;
+      let daysOver100Grt = 0;
       let maxLoggedGrt = 0;
 
       const byWaters = {
@@ -1537,15 +1631,127 @@
         if (entry.waters === "Near Coastal" || entry.waters === "Ocean") coastalOceanDays += d;
         else inlandGlDays += d;
 
+        const cap = inferEntryCapacity(entry);
+        if (cap === "Master" || cap === "Mate") {
+          officerDays += d;
+        }
+
         const vessel = getVesselById(entry.vessel_id);
-        if (vessel && Number(vessel.grt) > maxLoggedGrt) maxLoggedGrt = Number(vessel.grt);
+        const grt = vessel ? Number(vessel.grt) || 0 : 0;
+        if (grt > maxLoggedGrt) maxLoggedGrt = grt;
+        if (grt >= 26) daysOver25Grt += d;
+        if (grt >= 51) daysOver50Grt += d;
+        if (grt > 100) daysOver100Grt += d;
       }
 
       for (const v of state.vessels) {
         if (Number(v.grt) > maxLoggedGrt) maxLoggedGrt = Number(v.grt);
       }
 
-      return { totalDays, coastalOceanDays, inlandGlDays, maxLoggedGrt, byWaters };
+      return {
+        totalDays,
+        coastalOceanDays,
+        inlandGlDays,
+        officerDays,
+        daysOver25Grt,
+        daysOver50Grt,
+        daysOver100Grt,
+        maxLoggedGrt,
+        byWaters
+      };
+    }
+
+    function evaluateUpgradePath(metrics) {
+      const currentIdx = CREDENTIAL_ORDER.indexOf(state.currentCredential);
+
+      const milestones = [
+        {
+          id: "oupv",
+          orderIdx: 1,
+          title: "OUPV (Six-Pack)",
+          reqTotal: 360,
+          reqCoastal: 90,
+          reqOfficer: 0,
+          reqTonnageDays: 0,
+          tonnageLabel: "Any vessel size",
+          summary: "360 total days (90 Near Coastal/Ocean for Near Coastal endorsement)"
+        },
+        {
+          id: "master_25_50",
+          orderIdx: 2,
+          title: "Master 25 / 50 GRT (Inland / NC)",
+          reqTotal: 360,
+          reqCoastal: 0,
+          reqOfficer: 0,
+          reqTonnageDays: 0,
+          tonnageLabel: "25 GRT base; 90 days on 26+ GRT for 50 GRT",
+          summary: "360 total days Inland (720 total / 360 NC for Near Coastal)"
+        },
+        {
+          id: "master_100",
+          orderIdx: 3,
+          title: "Master 100 GRT (Inland / Near Coastal)",
+          reqTotal: 720,
+          reqCoastal: 360,
+          reqOfficer: 0,
+          reqTonnageDays: 90,
+          currentTonnageDays: metrics.daysOver50Grt,
+          tonnageLabel: "90 days on 51+ GRT (or 180 days on 34+ GRT)",
+          summary: "360 days Inland or 720 days (360 NC) Near Coastal + 90 days on 51+ GRT"
+        },
+        {
+          id: "master_200",
+          orderIdx: 4,
+          title: "Master 200 GRT (Inland / Near Coastal)",
+          reqTotal: 720,
+          reqCoastal: 360,
+          reqOfficer: 360,
+          reqTonnageDays: 180,
+          currentTonnageDays: metrics.daysOver50Grt,
+          tonnageLabel: "180 days on vessels over 50 GRT",
+          summary: "720 total days (360 NC), 360 days as Master/Mate, 180 days >50 GRT"
+        },
+        {
+          id: "master_500",
+          orderIdx: 5,
+          title: "Master 500 GRT (Inland / Near Coastal)",
+          reqTotal: 1080,
+          reqCoastal: 720,
+          reqOfficer: 720,
+          reqTonnageDays: 360,
+          currentTonnageDays: metrics.daysOver100Grt,
+          tonnageLabel: "360 days on vessels >100 GRT (or tonnage limit applies)",
+          summary: "1,080 total days (720 NC), 720 days as Master/Mate, service >100 GRT"
+        }
+      ];
+
+      return milestones.map(m => {
+        const alreadyHeld = currentIdx >= m.orderIdx;
+        const missingTotal = Math.max(0, m.reqTotal - metrics.totalDays);
+        const missingCoastal = Math.max(0, m.reqCoastal - metrics.coastalOceanDays);
+        const missingOfficer = Math.max(0, m.reqOfficer - metrics.officerDays);
+        const curTon = m.currentTonnageDays || 0;
+        const missingTonnage = Math.max(0, m.reqTonnageDays - curTon);
+
+        const totalPct = Math.min(100, Math.round((metrics.totalDays / m.reqTotal) * 100));
+        const eligible = !alreadyHeld && missingTotal === 0 && missingCoastal === 0 && missingOfficer === 0 && missingTonnage === 0;
+        const approaching = !alreadyHeld && !eligible && missingTotal <= 30 && missingCoastal <= 30 && missingOfficer <= 30 && missingTonnage <= 30;
+
+        const gaps = [];
+        if (missingTotal > 0) gaps.push(`${missingTotal} total sea day(s)`);
+        if (missingCoastal > 0) gaps.push(`${missingCoastal} Near Coastal/Ocean day(s)`);
+        if (missingOfficer > 0) gaps.push(`${missingOfficer} Master/Mate day(s)`);
+        if (missingTonnage > 0) gaps.push(`${missingTonnage} day(s) on qualifying tonnage (${m.tonnageLabel})`);
+
+        return {
+          ...m,
+          alreadyHeld,
+          eligible,
+          approaching,
+          totalPct,
+          gaps
+        };
+      });
     }
 
     function renderAll() {
@@ -1562,12 +1768,16 @@
         badge.classList.remove("pro");
       }
 
+      const credSelect = document.getElementById("currentCredentialSelect");
+      if (credSelect) credSelect.value = state.currentCredential;
+
       const metrics = computeMetrics();
       document.getElementById("kpiTotalDays").textContent = metrics.totalDays;
       document.getElementById("kpiTotalBreakdown").textContent =
         `Inland: ${metrics.byWaters["Inland"]} | Coastal: ${metrics.byWaters["Near Coastal"]} | GL: ${metrics.byWaters["Great Lakes"]} | Ocean: ${metrics.byWaters["Ocean"]}`;
       document.getElementById("kpiCoastalOceanDays").textContent = metrics.coastalOceanDays;
-      document.getElementById("kpiInlandGlDays").textContent = metrics.inlandGlDays;
+      document.getElementById("kpiOfficerDays").textContent = metrics.officerDays;
+      document.getElementById("kpiOfficerSub").textContent = `>50 GRT: ${metrics.daysOver50Grt}d • >100 GRT: ${metrics.daysOver100Grt}d`;
       document.getElementById("kpiMaxGrt").textContent = `${metrics.maxLoggedGrt} GRT`;
       document.getElementById("kpiVesselCount").textContent = `${state.vessels.length} vessels in fleet`;
 
@@ -1580,12 +1790,115 @@
         vesselSelect.value = previousSelectedVessel;
       }
 
-      const oupvPct = Math.min(100, Math.round((metrics.totalDays / 360) * 100));
-      const masterPct = Math.min(100, Math.round((metrics.totalDays / 720) * 100));
-      document.getElementById("oupvStatusText").textContent = `${metrics.totalDays} / 360 days (${oupvPct}%) • Coastal/Ocean: ${metrics.coastalOceanDays}/90`;
-      document.getElementById("masterStatusText").textContent = `${metrics.totalDays} / 720 days (${masterPct}%) • Coastal/Ocean: ${metrics.coastalOceanDays}/360`;
-      document.getElementById("oupvProgressBar").style.width = `${oupvPct}%`;
-      document.getElementById("masterProgressBar").style.width = `${masterPct}%`;
+      const upgrades = evaluateUpgradePath(metrics);
+      const readyUpgrades = upgrades.filter(u => u.eligible);
+      const soonUpgrades = upgrades.filter(u => u.approaching);
+
+      const calloutBanner = document.getElementById("upgradeCalloutBanner");
+      if (calloutBanner) {
+        if (!pro) {
+          calloutBanner.innerHTML = "";
+        } else if (readyUpgrades.length > 0) {
+          const next = readyUpgrades[0];
+          calloutBanner.innerHTML = `
+            <div class="alert-banner alert-ok" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border:1px solid #0f766e;">
+              <div>
+                <strong>Upgrade Due / Eligible Now:</strong> Your logged sea time meets the benchmark for <strong>${escapeHtml(next.title)}</strong> (${escapeHtml(next.summary)}).
+              </div>
+              <button class="btn btn-primary" onclick="switchTab('credentials')">Review Upgrade Details</button>
+            </div>
+          `;
+        } else if (soonUpgrades.length > 0) {
+          const next = soonUpgrades[0];
+          calloutBanner.innerHTML = `
+            <div class="alert-banner alert-warn" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border:1px solid #b45309;">
+              <div>
+                <strong>Approaching Upgrade Threshold:</strong> You are within 30 sea days of <strong>${escapeHtml(next.title)}</strong> — Remaining: ${escapeHtml(next.gaps.join(", "))}.
+              </div>
+              <button class="btn btn-outline" onclick="switchTab('credentials')">View Roadmap</button>
+            </div>
+          `;
+        } else {
+          calloutBanner.innerHTML = "";
+        }
+      }
+
+      const tiersContainer = document.getElementById("upgradeTiersContainer");
+      const visibleTiers = pro ? upgrades : upgrades.slice(0, 3);
+      if (tiersContainer) {
+        tiersContainer.innerHTML = visibleTiers.map(u => {
+          let rowClass = "upgrade-tier-row";
+          let badgeHtml = `<span class="upgrade-badge tracking">${u.totalPct}% Sea Days</span>`;
+          if (u.alreadyHeld) {
+            badgeHtml = `<span class="upgrade-badge ready">Current / Held</span>`;
+          } else if (u.eligible) {
+            rowClass += " eligible";
+            badgeHtml = `<span class="upgrade-badge ready">Eligible for Upgrade</span>`;
+          } else if (u.approaching) {
+            rowClass += " approaching";
+            badgeHtml = `<span class="upgrade-badge soon">Approaching Upgrade</span>`;
+          }
+
+          const detailText = u.alreadyHeld
+            ? "Credential already held."
+            : u.eligible
+              ? "All sea-day, waters, officer, and tonnage thresholds met."
+              : `Needed: ${u.gaps.join(" • ")}`;
+
+          return `
+            <div class="${rowClass}">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong style="font-size:0.9rem;">${escapeHtml(u.title)}</strong>
+                ${badgeHtml}
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill ${u.eligible || u.alreadyHeld ? "pro" : u.approaching ? "brass" : ""}" style="width:${u.alreadyHeld ? 100 : u.totalPct}%;"></div>
+              </div>
+              <div style="font-size:0.8rem; color:var(--slate-700);">
+                ${escapeHtml(detailText)}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const credUpgradeSummary = document.getElementById("credentialsUpgradeSummary");
+      if (credUpgradeSummary) {
+        credUpgradeSummary.innerHTML = upgrades.map(u => {
+          let bannerClass = "alert-banner";
+          let bannerStyle = "background:var(--slate-50); border:1px solid var(--slate-200); color:var(--navy-950);";
+          let statusTag = `${u.totalPct}% (${metrics.totalDays}/${u.reqTotal} total days)`;
+
+          if (u.alreadyHeld) {
+            bannerClass = "alert-banner alert-ok";
+            bannerStyle = "";
+            statusTag = "Held";
+          } else if (u.eligible) {
+            bannerClass = "alert-banner alert-ok";
+            bannerStyle = "border:1px solid #0f766e;";
+            statusTag = "ELIGIBLE NOW — Due for Upgrade";
+          } else if (u.approaching) {
+            bannerClass = "alert-banner alert-warn";
+            bannerStyle = "border:1px solid #b45309;";
+            statusTag = "APPROACHING — Within 30 Sea Days";
+          }
+
+          return `
+            <div class="${bannerClass}" style="${bannerStyle}">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <strong>${escapeHtml(u.title)}</strong>
+                <strong>${escapeHtml(statusTag)}</strong>
+              </div>
+              <div style="font-size:0.84rem; margin-top:4px;">
+                <strong>Requirement:</strong> ${escapeHtml(u.summary)}
+              </div>
+              <div style="font-size:0.84rem; margin-top:2px;">
+                <strong>Status:</strong> ${u.alreadyHeld ? "Already held by mariner." : u.eligible ? "All sea-service requirements satisfied for application." : `Still needed: ${escapeHtml(u.gaps.join("; "))}`}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
 
       document.getElementById("proToolsLocked").style.display = pro ? "none" : "block";
       document.getElementById("proToolsUnlocked").style.display = pro ? "block" : "none";
@@ -1593,15 +1906,17 @@
 
       const logBody = document.getElementById("logbookTableBody");
       if (!state.entries.length) {
-        logBody.innerHTML = `<tr><td colspan="6" style="color:var(--slate-500);">No sea-service entries logged yet.</td></tr>`;
+        logBody.innerHTML = `<tr><td colspan="7" style="color:var(--slate-500);">No sea-service entries logged yet.</td></tr>`;
       } else {
         logBody.innerHTML = state.entries.map(e => {
           const v = getVesselById(e.vessel_id);
+          const cap = inferEntryCapacity(e);
           return `
             <tr>
               <td>${escapeHtml(e.entry_date)}</td>
-              <td>${escapeHtml(v ? v.name : "Unassigned Vessel")}</td>
+              <td>${escapeHtml(v ? `${v.name} (${Number(v.grt) || 0}T)` : "Unassigned Vessel")}</td>
               <td>${escapeHtml(e.waters)}</td>
+              <td>${escapeHtml(cap)}</td>
               <td><strong>${Number(e.days_logged)}</strong></td>
               <td>${escapeHtml(e.notes || "")}</td>
               <td class="no-print"><button class="btn btn-danger" onclick="deleteEntry('${escapeHtml(e.id)}')">Delete</button></td>
@@ -1612,7 +1927,8 @@
 
       document.getElementById("fleetSummaryStats").innerHTML = `
         <div class="alert-banner alert-ok">
-          <strong>Highest Recorded Tonnage:</strong> ${metrics.maxLoggedGrt} GRT across ${state.vessels.length} registered vessel(s).
+          <strong>Highest Recorded Tonnage:</strong> ${metrics.maxLoggedGrt} GRT across ${state.vessels.length} registered vessel(s).<br />
+          <span style="font-size:0.83rem;">Logged days by vessel tonnage: 26+ GRT: <strong>${metrics.daysOver25Grt}d</strong> &bull; 51+ GRT: <strong>${metrics.daysOver50Grt}d</strong> &bull; &gt;100 GRT: <strong>${metrics.daysOver100Grt}d</strong></span>
         </div>
       `;
 
@@ -1685,7 +2001,7 @@
         alert("CSV export is a Captain Pro feature.");
         return;
       }
-      const rows = [["Date", "Vessel", "Official_Number", "GRT", "Waters", "Days_Logged", "Notes"]];
+      const rows = [["Date", "Vessel", "Official_Number", "GRT", "Waters", "Capacity", "Days_Logged", "Notes"]];
       for (const e of state.entries) {
         const v = getVesselById(e.vessel_id);
         rows.push([
@@ -1694,6 +2010,7 @@
           v ? (v.official_number || "") : "",
           v ? (v.grt || 0) : 0,
           e.waters,
+          inferEntryCapacity(e),
           e.days_logged,
           e.notes || ""
         ]);
@@ -1707,11 +2024,14 @@
         alert("JSON export is a Captain Pro feature.");
         return;
       }
+      const metrics = computeMetrics();
       const payload = {
         exported_at: new Date().toISOString(),
         provider: "Gulf Coast Mariner Academy",
         plan: state.plan,
-        metrics: computeMetrics(),
+        current_credential: state.currentCredential,
+        metrics,
+        upgrade_progress: evaluateUpgradePath(metrics),
         vessels: state.vessels,
         entries: state.entries,
         credentials: state.credentials

@@ -1707,6 +1707,222 @@
   });
 })();
 </script>
+<div id="gcma-master-admin-panel" style="display:none;max-width:760px;margin:24px auto;padding:18px;border:2px solid #d97706;border-radius:8px;background:#0f172a;color:#f8fafc;font-family:sans-serif;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+    <div>
+      <h2 style="margin:0;font-size:18px;color:#fbbf24;">Master Admin Controls</h2>
+      <div style="font-size:12px;color:#cbd5e1;">Restricted to captjames@gulfcoastmarinertx.com</div>
+    </div>
+    <span id="gcma-admin-status" style="font-size:12px;color:#86efac;">Active</span>
+  </div>
+
+  <div style="margin-bottom:18px;padding:12px;border:1px solid #334155;border-radius:6px;background:#1e293b;">
+    <h3 style="margin:0 0 10px;font-size:15px;">User Accounts, Access & Comped Accounts</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px;">
+      <input id="admin-user-email" type="email" placeholder="User email" style="padding:8px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;" />
+      <select id="admin-user-plan" style="padding:8px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;">
+        <option value="base">Base Plan</option>
+        <option value="pro">Captain Pro</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px;">
+        <input id="admin-user-comped" type="checkbox" /> Comped Account
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px;">
+        <input id="admin-user-active" type="checkbox" checked /> Access Enabled
+      </label>
+    </div>
+    <button id="admin-save-user-btn" type="button" style="padding:8px 14px;border:none;border-radius:5px;background:#d97706;color:#fff;font-weight:bold;cursor:pointer;">Save / Update User</button>
+    <div id="admin-users-list" style="margin-top:12px;font-size:13px;"></div>
+  </div>
+
+  <div style="padding:12px;border:1px solid #334155;border-radius:6px;background:#1e293b;">
+    <h3 style="margin:0 0 10px;font-size:15px;">Beta Testers</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <input id="admin-tester-name" type="text" placeholder="Tester name" style="flex:1;min-width:160px;padding:8px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;" />
+      <input id="admin-tester-email" type="email" placeholder="Tester email (optional)" style="flex:1;min-width:180px;padding:8px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;" />
+      <button id="admin-add-tester-btn" type="button" style="padding:8px 14px;border:none;border-radius:5px;background:#2563eb;color:#fff;font-weight:bold;cursor:pointer;">Add Tester</button>
+    </div>
+    <div id="admin-testers-list" style="font-size:13px;"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const ADMIN_EMAIL = "captjames@gulfcoastmarinertx.com";
+  const USERS_KEY = "gcma_admin_users_v1";
+  const TESTERS_KEY = "gcma_admin_testers_v1";
+  const panel = document.getElementById("gcma-master-admin-panel");
+  if (!panel) return;
+
+  const defaultTesters = [
+    { name: "James Helms", email: "" },
+    { name: "Jacob Boatright", email: "" },
+    { name: "James Chadwick", email: ADMIN_EMAIL }
+  ];
+
+  function loadJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_) {}
+  }
+
+  function renderUsers() {
+    const users = loadJson(USERS_KEY, [
+      { email: ADMIN_EMAIL, plan: "pro", comped: true, active: true }
+    ]);
+    const list = document.getElementById("admin-users-list");
+    if (!list) return;
+    if (!users.length) {
+      list.innerHTML = "<div style='color:#94a3b8;'>No user records saved yet.</div>";
+      return;
+    }
+    list.innerHTML = users.map((u, idx) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;margin-top:6px;border-radius:5px;background:#0f172a;">
+        <div>
+          <strong>${u.email}</strong> —
+          <span style="color:#fbbf24;">${u.plan === "pro" ? "Captain Pro" : "Base Plan"}</span>
+          ${u.comped ? " · <span style='color:#86efac;'>Comped</span>" : ""}
+          ${u.active === false ? " · <span style='color:#fca5a5;'>Disabled</span>" : " · <span style='color:#93c5fd;'>Active</span>"}
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" data-toggle-comp="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#334155;color:#fff;cursor:pointer;">Toggle Comp</button>
+          <button type="button" data-toggle-plan="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#475569;color:#fff;cursor:pointer;">Switch Plan</button>
+          <button type="button" data-del-user="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#991b1b;color:#fff;cursor:pointer;">Remove</button>
+        </div>
+      </div>
+    `).join("");
+
+    list.querySelectorAll("[data-toggle-comp]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.getAttribute("data-toggle-comp"));
+        users[i].comped = !users[i].comped;
+        if (users[i].comped) users[i].plan = "pro";
+        saveJson(USERS_KEY, users);
+        renderUsers();
+      });
+    });
+
+    list.querySelectorAll("[data-toggle-plan]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.getAttribute("data-toggle-plan"));
+        users[i].plan = users[i].plan === "pro" ? "base" : "pro";
+        saveJson(USERS_KEY, users);
+        renderUsers();
+      });
+    });
+
+    list.querySelectorAll("[data-del-user]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.getAttribute("data-del-user"));
+        users.splice(i, 1);
+        saveJson(USERS_KEY, users);
+        renderUsers();
+      });
+    });
+  }
+
+  function renderTesters() {
+    const testers = loadJson(TESTERS_KEY, defaultTesters);
+    const list = document.getElementById("admin-testers-list");
+    if (!list) return;
+    if (!testers.length) {
+      list.innerHTML = "<div style='color:#94a3b8;'>No beta testers listed.</div>";
+      return;
+    }
+    list.innerHTML = testers.map((t, idx) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;margin-top:6px;border-radius:5px;background:#0f172a;">
+        <div><strong>${t.name}</strong>${t.email ? " (" + t.email + ")" : ""}</div>
+        <button type="button" data-del-tester="${idx}" style="padding:4px 8px;border:none;border-radius:4px;background:#991b1b;color:#fff;cursor:pointer;">Remove</button>
+      </div>
+    `).join("");
+
+    list.querySelectorAll("[data-del-tester]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.getAttribute("data-del-tester"));
+        testers.splice(i, 1);
+        saveJson(TESTERS_KEY, testers);
+        renderTesters();
+      });
+    });
+  }
+
+  document.getElementById("admin-save-user-btn")?.addEventListener("click", () => {
+    const emailInput = document.getElementById("admin-user-email");
+    const planSelect = document.getElementById("admin-user-plan");
+    const compCheck = document.getElementById("admin-user-comped");
+    const activeCheck = document.getElementById("admin-user-active");
+    const email = (emailInput?.value || "").trim().toLowerCase();
+    if (!email) return;
+
+    const users = loadJson(USERS_KEY, [{ email: ADMIN_EMAIL, plan: "pro", comped: true, active: true }]);
+    const existingIdx = users.findIndex(u => u.email.toLowerCase() === email);
+    const record = {
+      email,
+      plan: compCheck?.checked ? "pro" : (planSelect?.value || "base"),
+      comped: Boolean(compCheck?.checked),
+      active: activeCheck ? Boolean(activeCheck.checked) : true
+    };
+    if (existingIdx >= 0) users[existingIdx] = record;
+    else users.push(record);
+
+    saveJson(USERS_KEY, users);
+    if (emailInput) emailInput.value = "";
+    renderUsers();
+  });
+
+  document.getElementById("admin-add-tester-btn")?.addEventListener("click", () => {
+    const nameInput = document.getElementById("admin-tester-name");
+    const emailInput = document.getElementById("admin-tester-email");
+    const name = (nameInput?.value || "").trim();
+    const email = (emailInput?.value || "").trim();
+    if (!name) return;
+
+    const testers = loadJson(TESTERS_KEY, defaultTesters);
+    testers.push({ name, email });
+    saveJson(TESTERS_KEY, testers);
+    if (nameInput) nameInput.value = "";
+    if (emailInput) emailInput.value = "";
+    renderTesters();
+  });
+
+  async function checkAdminAccess() {
+    let signedInEmail = "";
+    try {
+      const client = window.supabaseClient || window.sb || window.supabase;
+      if (client && client.auth && typeof client.auth.getUser === "function") {
+        const { data } = await client.auth.getUser();
+        signedInEmail = (data?.user?.email || "").toLowerCase();
+      }
+    } catch (_) {}
+
+    if (!signedInEmail && document.body && document.body.innerText) {
+      if (document.body.innerText.toLowerCase().includes(ADMIN_EMAIL)) {
+        signedInEmail = ADMIN_EMAIL;
+      }
+    }
+
+    if (signedInEmail === ADMIN_EMAIL) {
+      panel.style.display = "block";
+      renderUsers();
+      renderTesters();
+    } else {
+      panel.style.display = "none";
+    }
+  }
+
+  checkAdminAccess();
+  setInterval(checkAdminAccess, 2500);
+})();
+</script>
 
 </body>
 </html>
